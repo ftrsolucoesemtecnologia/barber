@@ -1,0 +1,6 @@
+{
+  "name": "FSena Barber App — Agendamento & Gestão",
+  "description": "Portal de agendamento online para clientes e painel administrativo completo para barbearia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

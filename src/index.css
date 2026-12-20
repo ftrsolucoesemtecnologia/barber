@@ -1,0 +1,150 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+  --font-display: "Cinzel", serif;
+  --color-obsidian: #0B0C0E;
+  --color-charcoal: #13151A;
+  --color-graphite: #1B1E26;
+  --color-gold-400: #FBBF24;
+  --color-gold-500: #D97706;
+  --color-gold-600: #B45309;
+}
+
+:root {
+  --app-bg: #f8fafc;
+  --app-surface: #ffffff;
+  --app-inset: #f1f5f9;
+  --app-border: #e2e8f0;
+  --app-text: #0f172a;
+  --app-text-muted: #64748b;
+  --scroll-track: #f1f5f9;
+  --scroll-thumb: #cbd5e1;
+
+  --brand-primary: #f59e0b;
+  --brand-secondary: #b45309;
+  --brand-contrast: #000000;
+  --brand-accent: #b45309;
+  --brand-accent-soft: #92400e;
+  --brand-soft: rgba(245, 158, 11, 0.12);
+  --brand-soft-hover: rgba(245, 158, 11, 0.18);
+  --brand-border: rgba(245, 158, 11, 0.34);
+  --brand-glow: rgba(245, 158, 11, 0.18);
+  --brand-rgb: 245, 158, 11;
+  --brand-secondary-rgb: 180, 83, 9;
+}
+
+.dark {
+  --app-bg: #0B0C0E;
+  --app-surface: #13151A;
+  --app-inset: #0B0C0E;
+  --app-border: rgba(255, 255, 255, 0.08);
+  --app-text: #F3F4F6;
+  --app-text-muted: #9CA3AF;
+  --scroll-track: #13151A;
+  --scroll-thumb: #2D313E;
+
+  --brand-accent: #fbbf24;
+  --brand-accent-soft: #fcd34d;
+  --brand-soft: rgba(245, 158, 11, 0.16);
+  --brand-soft-hover: rgba(245, 158, 11, 0.25);
+  --brand-border: rgba(245, 158, 11, 0.38);
+  --brand-glow: rgba(245, 158, 11, 0.22);
+}
+
+body {
+  background-color: var(--app-bg);
+  color: var(--app-text);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-primary);
+}
+
+.gold-gradient {
+  background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-secondary) 100%);
+  color: var(--brand-contrast);
+}
+
+.card-surface {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .card-surface {
+  box-shadow: none;
+}
+
+.app-inset {
+  background: var(--app-inset);
+  border: 1px solid var(--app-border);
+}
+
+.brand-text {
+  color: var(--brand-accent);
+}
+
+.brand-text-soft {
+  color: var(--brand-accent-soft);
+}
+
+.brand-pill {
+  background: var(--brand-soft);
+  color: var(--brand-accent);
+  border: 1px solid var(--brand-border);
+}
+
+.brand-nav-active {
+  background: var(--brand-soft);
+  color: var(--brand-accent);
+  border: 1px solid var(--brand-border);
+}
+
+.brand-border {
+  border-color: var(--brand-border);
+}
+
+.brand-card-selected {
+  border-color: var(--brand-primary);
+  background: var(--brand-soft);
+  box-shadow: 0 0 0 1px var(--brand-border);
+}
+
+.brand-focus:focus {
+  border-color: var(--brand-primary);
+  outline: none;
+}
+
+.fade-in {
+  animation: fadeIn 0.25s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
