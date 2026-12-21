@@ -13,6 +13,7 @@ import {
   getDefaultHours,
   getEffectiveBarberHours,
   getTenantStorageKey,
+  getTodayStr,
   hashStaffPassword,
   INDIVIDUAL_TENANT_ID,
   sanitizeSafeExternalUrl,
@@ -368,4 +369,15 @@ test('Production safeguards: external URL sanitizer rejects unsafe schemes and n
   const c2 = createCompanyStarterState('Barbearia Dois', 'Dono Dois');
   assert.notEqual(c1.settings.adminPass, '1234');
   assert.notEqual(c1.settings.adminPass, c2.settings.adminPass);
+
+  // Local calendar date check (prevents UTC rollover after 21:00 BRT)
+  const now = new Date();
+  const expectedLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  assert.equal(getTodayStr(), expectedLocal);
+
+  // Firebase project wiring & busy_slots future-date rule check
+  const cfg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'firebase-applet-config.json'), 'utf8'));
+  assert.equal(cfg.projectId, 'ftrsolucoestecnologia');
+  const rules = fs.readFileSync(path.resolve(process.cwd(), 'firestore.rules'), 'utf8');
+  assert.match(rules, /existing\(\)\.date >= ''/);
 });

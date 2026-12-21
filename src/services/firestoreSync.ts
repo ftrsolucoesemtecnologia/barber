@@ -54,6 +54,7 @@ import {
 import {
   createCompanyStarterState,
   getDefaultWhatsAppSettings,
+  getTodayStr,
   getTenantStorageKey,
   INDIVIDUAL_TENANT_ID,
   normalizePhoneDigits,
@@ -166,7 +167,7 @@ function clampStr(val: string | undefined, max: number): string {
 function sanitizeDateStr(val: string | undefined): string {
   const str = String(val ?? '').slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-  return new Date().toISOString().split('T')[0];
+  return getTodayStr();
 }
 
 function sanitizeTimeStr(val: string | undefined): string {
@@ -1068,14 +1069,7 @@ export function subscribePublicCloudData(
   const unsubBusySlots = onSnapshot(
     query(
       tenantCollectionRef(tenantId, 'busy_slots'),
-      where('status', 'in', [
-        'Aguardando',
-        'Confirmado',
-        'Cliente Chegou',
-        'Em Atendimento',
-        'Concluído',
-        'Faltou',
-      ]),
+      where('date', '>=', getTodayStr()),
       limit(500)
     ),
     (snap) => {

@@ -1186,6 +1186,15 @@ export default function App() {
     safeStorage.remove(AUTH_KEY);
     safeSession.remove(STAFF_SESSION_KEY);
     safeStorage.remove(STAFF_SESSION_KEY);
+    safeSession.remove(ACTIVE_TENANT_SESSION_KEY);
+    try {
+      const urlTenant = new URLSearchParams(window.location.search).get('empresa')?.trim();
+      if (!urlTenant) {
+        applyActiveTenant(INDIVIDUAL_TENANT_ID);
+      }
+    } catch {
+      applyActiveTenant(INDIVIDUAL_TENANT_ID);
+    }
     setViewMode('client');
     if (firebaseUser) {
       void signOutFirebase();

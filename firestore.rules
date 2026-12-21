@@ -648,7 +648,7 @@ service cloud.firestore {
 
       match /busy_slots/{slotId} {
         allow get: if isValidId(companyId) && isValidId(slotId);
-        allow list: if existing().status in ['Aguardando', 'Confirmado', 'Cliente Chegou', 'Em Atendimento', 'Concluído', 'Faltou'];
+        allow list: if existing().date >= '' || existing().status in ['Aguardando', 'Confirmado', 'Cliente Chegou', 'Em Atendimento', 'Concluído', 'Faltou'];
         allow create: if isValidId(companyId) && isValidId(slotId) &&
           isValidBusySlot(incoming()) &&
           slotId == incoming().barberId + '_' + incoming().date + '_' + incoming().time[0:2] + '-' + incoming().time[3:5] &&
@@ -1012,7 +1012,7 @@ service cloud.firestore {
 
     match /busy_slots/{slotId} {
       allow get: if isValidId(slotId);
-      allow list: if existing().status in ['Aguardando', 'Confirmado', 'Cliente Chegou', 'Em Atendimento', 'Concluído', 'Faltou'];
+      allow list: if existing().date >= '' || existing().status in ['Aguardando', 'Confirmado', 'Cliente Chegou', 'Em Atendimento', 'Concluído', 'Faltou'];
       allow create: if isValidId(slotId) &&
         isValidBusySlot(incoming()) &&
         slotId == incoming().barberId + '_' + incoming().date + '_' + incoming().time[0:2] + '-' + incoming().time[3:5] &&
