@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-O servidor local sobe em `http://localhost:3000` (redirecionando `/` para `/barberapp/`).
+O servidor local sobe em `http://localhost:3000` (redirecionando `/` para `/barber/`).
 
 ## Build e testes
 
@@ -23,7 +23,7 @@ npm run build
 
 O workflow `.github/workflows/deploy.yml` executa os testes, gera o build (`dist/`) e publica automaticamente no GitHub Pages a cada push na branch `main`.
 
-> **Atenção:** se o nome do novo repositório GitHub for diferente de `barberapp`, ajuste a opção `base` em `vite.config.ts` para `'/nome-do-repositorio/'` antes de publicar.
+> **Atenção:** se o nome do repositório GitHub for diferente de `barber`, ajuste a opção `base` em `vite.config.ts` para `'/nome-do-repositorio/'` antes de publicar.
 
 ## Checklist de produção
 

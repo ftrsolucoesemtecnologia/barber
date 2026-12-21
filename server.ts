@@ -49,7 +49,7 @@ async function createApp() {
 
     app.get('/', (req: Request, res: Response) => {
       const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-      res.redirect(302, `/barberapp/${qs}`);
+      res.redirect(302, `/barber/${qs}`);
     });
 
     app.use(vite.middlewares);
@@ -59,12 +59,12 @@ async function createApp() {
 
     app.get('/', (req: Request, res: Response) => {
       const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-      res.redirect(302, `/barberapp/${qs}`);
+      res.redirect(302, `/barber/${qs}`);
     });
 
-    app.use('/barberapp', express.static(distDir, { index: 'index.html' }));
+    app.use('/barber', express.static(distDir, { index: 'index.html' }));
 
-    app.get('/barberapp/*', (_req: Request, res: Response) => {
+    app.get('/barber/*', (_req: Request, res: Response) => {
       if (fs.existsSync(indexHtmlPath)) {
         res.sendFile(indexHtmlPath);
       } else {

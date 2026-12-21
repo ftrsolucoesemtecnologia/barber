@@ -79,8 +79,11 @@ export function LoginModal({ isOpen, onClose, onGoogleLogin }: LoginModalProps) 
               {googleLoading ? 'Conectando...' : 'Entrar com Google (Nuvem)'}
             </span>
           </button>
+          <p className="text-[11px] text-center text-slate-500 dark:text-gray-400">
+            Você poderá escolher qualquer conta Google na janela de autenticação.
+          </p>
           {googleError && (
-            <p className="text-xs text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5">
+            <p className="text-xs text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2.5 break-words leading-relaxed">
               {googleError}
             </p>
           )}

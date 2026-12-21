@@ -83,7 +83,9 @@ async function testConnection() {
 void testConnection();
 
 export async function signInWithGoogleAdmin(): Promise<User> {
-  const result = await signInWithPopup(auth, googleProvider);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const result = await signInWithPopup(auth, provider);
   return result.user;
 }
 

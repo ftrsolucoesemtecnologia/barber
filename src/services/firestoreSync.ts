@@ -1631,7 +1631,11 @@ export async function provisionSelfOnboardCompanyInCloud(params: {
 
     const starterState = createCompanyStarterState(companyName, cleanOwnerName);
     safeStorage.set(getTenantStorageKey(companyId), JSON.stringify(starterState));
-    await seedCloudFromState(starterState, companyId);
+    try {
+      await seedCloudFromState(starterState, companyId);
+    } catch (seedErr) {
+      console.error('Aviso: falha ao semear dados iniciais da nova empresa:', seedErr);
+    }
 
     return {
       role: 'principal',

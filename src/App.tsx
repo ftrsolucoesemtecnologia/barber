@@ -817,11 +817,90 @@ export default function App() {
       );
       return { ok: true };
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Erro ao conectar com Google.';
-      if (msg.includes('popup-closed-by-user')) {
-        return { ok: false, error: 'Login cancelado.' };
+      console.error('Erro no login com Google:', error);
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
+      const msg = error instanceof Error ? error.message : String(error || '');
+      const currentHost =
+        typeof window !== 'undefined' && window.location?.hostname
+          ? window.location.hostname
+          : 'este domínio';
+
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        msg.includes('popup-closed-by-user')
+      ) {
+        return {
+          ok: false,
+          error: 'Janela de login fechada. Clique novamente para escolher sua conta Google.',
+        };
       }
-      return { ok: false, error: 'Não foi possível autenticar com o Google. Tente novamente.' };
+      if (
+        code === 'auth/cancelled-popup-request' ||
+        msg.includes('cancelled-popup-request')
+      ) {
+        return {
+          ok: false,
+          error: 'Já existe uma janela de login aberta. Feche-a e tente novamente.',
+        };
+      }
+      if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+        return {
+          ok: false,
+          error:
+            'O navegador bloqueou a janela do Google. Libere pop-ups para este site e tente novamente.',
+        };
+      }
+      if (
+        code === 'auth/unauthorized-domain' ||
+        msg.includes('unauthorized-domain')
+      ) {
+        return {
+          ok: false,
+          error: `O domínio "${currentHost}" ainda não está autorizado no Firebase Authentication. Adicione-o em Authentication → Settings → Authorized domains no Console do Firebase.`,
+        };
+      }
+      if (
+        code === 'auth/operation-not-allowed' ||
+        msg.includes('operation-not-allowed')
+      ) {
+        return {
+          ok: false,
+          error:
+            'O provedor Google não está ativado no Firebase Authentication. Ative-o em Sign-in method no Console do Firebase.',
+        };
+      }
+      if (
+        code === 'auth/network-request-failed' ||
+        msg.includes('network-request-failed')
+      ) {
+        return {
+          ok: false,
+          error: 'Falha de conexão ao autenticar com o Google. Verifique sua internet e tente novamente.',
+        };
+      }
+      if (
+        code === 'auth/account-exists-with-different-credential' ||
+        msg.includes('account-exists-with-different-credential')
+      ) {
+        return {
+          ok: false,
+          error: 'Este e-mail já está vinculado a outro método de login.',
+        };
+      }
+      if (msg.includes('permission-denied') || msg.includes('PERMISSION_DENIED')) {
+        return {
+          ok: false,
+          error:
+            'Sua conta Google autenticou, mas o acesso ao banco de dados foi negado pelas regras de segurança.',
+        };
+      }
+      return {
+        ok: false,
+        error: `Não foi possível autenticar com o Google${code ? ` (${code})` : ''}. Tente novamente.`,
+      };
     }
   };
 
