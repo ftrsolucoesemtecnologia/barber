@@ -27,6 +27,8 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-fsena_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fsena_barber}
       APP_URL: ${APP_URL:-https://localhost}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://ftrsolucoesemtecnologia.github.io}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports:
       - "3000:3000"
     healthcheck:

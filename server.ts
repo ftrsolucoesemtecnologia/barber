@@ -13,6 +13,35 @@ const MAX_HISTORY_MESSAGES = 12;
 const MAX_MESSAGE_CHARS = 1500;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 25;
+const DEFAULT_ALLOWED_ORIGINS = ['https://ftrsolucoesemtecnologia.github.io'];
+
+function getAllowedCorsOrigins(): Set<string> {
+  const fromEnv = String(process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter((o) => /^https?:\/\/[^/\s]+$/i.test(o));
+  const origins = new Set<string>([...DEFAULT_ALLOWED_ORIGINS, ...fromEnv]);
+  const appUrl = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\/[^/\s]+$/i.test(appUrl)) {
+    origins.add(appUrl);
+  }
+  return origins;
+}
+
+function applyApiCors(req: Request, res: Response, next: NextFunction): void {
+  const origin = String(req.headers.origin || '').trim().replace(/\/+$/, '');
+  if (origin && getAllowedCorsOrigins().has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+}
 
 const ALLOWED_TABS: Record<string, string> = {
   dashboard: 'Dashboard (Visão Geral)',
@@ -182,7 +211,8 @@ async function createApp() {
   });
 
   // Live health check endpoint for load balancers, Docker, and uptime monitoring
-  app.get(['/api/health', '/barber/api/health'], (_req: Request, res: Response) => {
+  app.options(['/api/health', '/barber/api/health', '/api/assistant/chat', '/barber/api/assistant/chat'], applyApiCors);
+  app.get(['/api/health', '/barber/api/health'], applyApiCors, (_req: Request, res: Response) => {
     res.status(200).json({
       ok: true,
       status: 'healthy',
@@ -194,7 +224,7 @@ async function createApp() {
   });
 
   // Server-side Gemini Q&A endpoint for in-app user help
-  app.post(['/api/assistant/chat', '/barber/api/assistant/chat'], async (req: Request, res: Response) => {
+  app.post(['/api/assistant/chat', '/barber/api/assistant/chat'], applyApiCors, async (req: Request, res: Response) => {
     const clientIp = String(req.ip || req.socket.remoteAddress || 'unknown');
     if (!checkAssistantRateLimit(clientIp)) {
       res.status(429).json({

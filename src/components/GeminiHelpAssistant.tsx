@@ -133,6 +133,12 @@ function SafeMarkdownMessage({ text }: { text: string }) {
 }
 
 function getAssistantEndpoint(): string {
+  const configured = String(import.meta.env.VITE_ASSISTANT_API_URL || '').trim();
+  if (configured && /^https?:\/\/[^/\s]+/i.test(configured)) {
+    const clean = configured.replace(/\/+$/, '');
+    if (clean.endsWith('/api/assistant/chat')) return clean;
+    return `${clean}/api/assistant/chat`;
+  }
   const base = import.meta.env.BASE_URL || '/';
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
   return `${normalizedBase}api/assistant/chat`;
@@ -195,6 +201,12 @@ export function GeminiHelpAssistant({ activeTab, shopName }: GeminiHelpAssistant
       } | null;
 
       if (!response.ok || !data?.ok || !data.reply) {
+        if (response.status === 404 || response.status === 405) {
+          setErrorMsg(
+            'O servidor do Assistente Gemini não está ativo nesta hospedagem. Hospedagens estáticas (como GitHub Pages) não executam a rota da IA — publique com servidor Node/Docker e a variável GEMINI_API_KEY configurada.'
+          );
+          return;
+        }
         setErrorMsg(
           data?.error || 'Não foi possível obter resposta do Gemini agora. Tente novamente.'
         );

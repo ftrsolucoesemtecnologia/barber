@@ -29,6 +29,8 @@ jobs:
       - name: Run tests
         run: npm test
       - name: Build
+        env:
+          VITE_ASSISTANT_API_URL: ${{ vars.VITE_ASSISTANT_API_URL || secrets.VITE_ASSISTANT_API_URL }}
         run: npm run build
       - name: Setup Pages
         uses: actions/configure-pages@v5
