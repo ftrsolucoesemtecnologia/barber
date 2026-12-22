@@ -56,7 +56,7 @@ test('Firestore rules enforce tenant isolation and role-based access boundaries'
   assert.match(rules, /match \/platform_masters\/\{emailKey\}/);
   assert.match(rules, /isBootstrapMaster\(\)/);
   assert.match(rules, /'ftrsolucoesemtecnologia@gmail\.com'/);
-  assert.match(rules, /'fernandobatistasena@gmail\.com'/);
+  assert.doesNotMatch(rules, /fernandobatistasena@gmail\.com/);
   assert.match(rules, /isDelegatedMaster\(\)/);
   assert.match(rules, /isAccessUserActive\(\)/);
   assert.match(rules, /isCompanyActive\(companyId\)/);

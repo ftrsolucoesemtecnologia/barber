@@ -19,7 +19,6 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const BOOTSTRAP_MASTER_EMAILS = [
   'ftrsolucoesemtecnologia@gmail.com',
-  'fernandobatistasena@gmail.com',
 ] as const;
 
 export const OWNER_ADMIN_EMAIL = 'ftrsolucoesemtecnologia@gmail.com';

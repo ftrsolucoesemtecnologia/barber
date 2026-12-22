@@ -4345,7 +4345,7 @@ export function AdminPanel({
                                 Meu Ambiente Pessoal (Master)
                               </p>
                               <p className="text-xs text-slate-500 dark:text-gray-400 truncate">
-                                Exclusivo dos Masters ({BOOTSTRAP_MASTER_EMAILS.join(', ')}) — invisível para clientes
+                                Exclusivo de {BOOTSTRAP_MASTER_EMAILS.join(', ')} — invisível para clientes
                               </p>
                             </div>
                           </div>

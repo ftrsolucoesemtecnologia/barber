@@ -9,7 +9,7 @@ export const DIRTY_DOZEN_CASES = [
     name: '4. Unverified admin email spoofing write to /services/s1',
     path: 'services/s1',
     op: 'create',
-    auth: { uid: 'spoof', email: 'fernandobatistasena@gmail.com', email_verified: false },
+    auth: { uid: 'spoof', email: 'ftrsolucoesemtecnologia@gmail.com', email_verified: false },
   },
   {
     name: '5. Shadow field injection on /services/s1',

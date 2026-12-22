@@ -38,10 +38,7 @@ service cloud.firestore {
 
     function isBootstrapMaster() {
       return isVerifiedUser() &&
-        request.auth.token.email.lower() in [
-          'ftrsolucoesemtecnologia@gmail.com',
-          'fernandobatistasena@gmail.com'
-        ];
+        request.auth.token.email.lower() == 'ftrsolucoesemtecnologia@gmail.com';
     }
 
     function isDelegatedMaster() {
@@ -132,7 +129,7 @@ service cloud.firestore {
         data.id == docId &&
         isValidEmailDocId(data.id) &&
         data.email == docId &&
-        !(docId in ['ftrsolucoesemtecnologia@gmail.com', 'fernandobatistasena@gmail.com']) &&
+        docId != 'ftrsolucoesemtecnologia@gmail.com' &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
         (data.companyId == 'individual' || isValidId(data.companyId)) &&
         data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
@@ -149,7 +146,7 @@ service cloud.firestore {
         data.id == docId &&
         isValidEmailDocId(data.id) &&
         data.email == docId &&
-        !(docId in ['ftrsolucoesemtecnologia@gmail.com', 'fernandobatistasena@gmail.com']) &&
+        docId != 'ftrsolucoesemtecnologia@gmail.com' &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
         data.active is bool &&
         (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 160)) &&
@@ -852,7 +849,7 @@ service cloud.firestore {
         incoming().email == existing().email &&
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'active', 'updatedAt']);
-      allow delete: if isMaster() && isValidEmailDocId(emailKey) && !(emailKey in ['ftrsolucoesemtecnologia@gmail.com', 'fernandobatistasena@gmail.com']);
+      allow delete: if isMaster() && isValidEmailDocId(emailKey) && emailKey != 'ftrsolucoesemtecnologia@gmail.com';
     }
 
     match /access_users/{emailKey} {
