@@ -1993,6 +1993,8 @@ export interface UserOnboardingProfile {
   email: string;
   ownerName: string;
   phone: string;
+  shopName?: string;
+  phoneVerified?: boolean;
   completed: boolean;
 }
 
@@ -2010,6 +2012,8 @@ export async function getUserOnboardingStatus(
       email: String(d.email || emailLower),
       ownerName: String(d.ownerName || ''),
       phone: String(d.phone || ''),
+      shopName: typeof d.shopName === 'string' ? d.shopName : undefined,
+      phoneVerified: d.phoneVerified === true,
       completed: Boolean(d.completed),
     };
   } catch (error) {
@@ -2022,12 +2026,21 @@ export async function saveUserOnboardingStatus(params: {
   email: string;
   ownerName: string;
   phone: string;
+  shopName?: string;
+  phoneVerified?: boolean;
   completed: boolean;
 }): Promise<void> {
   const emailLower = String(params.email || '').trim().toLowerCase();
   if (!isValidEmailAddress(emailLower)) return;
   const cleanName = clampStr(params.ownerName.trim(), 120);
   const cleanPhone = clampStr(params.phone.trim(), 30);
+  const optionalFields: { shopName?: string; phoneVerified?: boolean } = {};
+  if (typeof params.shopName === 'string') {
+    optionalFields.shopName = clampStr(params.shopName.trim(), 120);
+  }
+  if (typeof params.phoneVerified === 'boolean') {
+    optionalFields.phoneVerified = params.phoneVerified;
+  }
   const ref = doc(db, 'user_onboarding', emailLower);
   const path = `user_onboarding/${emailLower}`;
 
@@ -2037,6 +2050,7 @@ export async function saveUserOnboardingStatus(params: {
       await updateDoc(ref, {
         ownerName: cleanName,
         phone: cleanPhone,
+        ...optionalFields,
         completed: Boolean(params.completed),
         updatedAt: serverTimestamp(),
       });
@@ -2045,6 +2059,7 @@ export async function saveUserOnboardingStatus(params: {
         email: emailLower,
         ownerName: cleanName,
         phone: cleanPhone,
+        ...optionalFields,
         completed: Boolean(params.completed),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

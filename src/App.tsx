@@ -201,8 +201,10 @@ export default function App() {
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [needsEmailOnboarding, setNeedsEmailOnboarding] = useState<boolean>(false);
+  const [onboardingProfileShopName, setOnboardingProfileShopName] = useState<string>('');
   const [onboardingProfileName, setOnboardingProfileName] = useState<string>('');
   const [onboardingProfilePhone, setOnboardingProfilePhone] = useState<string>('');
+  const [onboardingPhoneVerified, setOnboardingPhoneVerified] = useState<boolean>(false);
   const [clientThemeOverride, setClientThemeOverride] = useState<ThemeMode | null>(() => {
     const saved = safeStorage.get(getClientThemeStorageKey(activeTenantId));
     return saved === 'light' || saved === 'dark' ? saved : null;
@@ -292,17 +294,23 @@ export default function App() {
         if (status && status.completed) {
           safeStorage.set(cacheKey, '1');
           setNeedsEmailOnboarding(false);
+          setOnboardingProfileShopName(status.shopName || stateRef.current.settings.name || '');
           setOnboardingProfileName(status.ownerName || fallbackName);
           setOnboardingProfilePhone(status.phone || '');
+          setOnboardingPhoneVerified(status.phoneVerified === true);
         } else {
+          setOnboardingProfileShopName(status?.shopName || stateRef.current.settings.name || '');
           setOnboardingProfileName(status?.ownerName || fallbackName);
           setOnboardingProfilePhone(status?.phone || stateRef.current.settings.phone || '');
+          setOnboardingPhoneVerified(status?.phoneVerified === true);
           setNeedsEmailOnboarding(true);
         }
       } catch {
         const localSeen = safeStorage.get(cacheKey) === '1';
+        setOnboardingProfileShopName(stateRef.current.settings.name || '');
         setOnboardingProfileName(fallbackName);
         setOnboardingProfilePhone(stateRef.current.settings.phone || '');
+        setOnboardingPhoneVerified(false);
         setNeedsEmailOnboarding(!localSeen);
       }
     },
@@ -3484,19 +3492,29 @@ export default function App() {
           onAddPlatformMaster={handleAddPlatformMaster}
           onTogglePlatformMasterActive={handleTogglePlatformMasterActive}
           onDeletePlatformMaster={handleDeletePlatformMaster}
+          userShopName={onboardingProfileShopName || state.settings.name || null}
           userDisplayName={onboardingProfileName || firebaseUser?.displayName || accessProfile?.name || null}
           userPhone={onboardingProfilePhone || state.settings.phone || null}
+          userPhoneVerified={onboardingPhoneVerified}
           needsFirstLoginOnboarding={needsEmailOnboarding}
-          onSaveFirstLoginContact={async ({ ownerName, phone }) => {
-            setOnboardingProfileName(ownerName);
-            setOnboardingProfilePhone(phone);
+          onSaveFirstLoginContact={async ({ shopName, ownerName, phone, phoneVerified }) => {
+            const cleanShopName = shopName.trim();
+            const cleanOwnerName = ownerName.trim();
+            const cleanPhone = phone.trim();
+            setOnboardingProfileShopName(cleanShopName);
+            setOnboardingProfileName(cleanOwnerName);
+            setOnboardingProfilePhone(cleanPhone);
+            setOnboardingPhoneVerified(Boolean(phoneVerified));
+
             const emailLower = (firebaseUser?.email || accessProfile?.email || '')
               .trim()
               .toLowerCase();
-            if (phone.trim()) {
+
+            if (cleanShopName || cleanPhone) {
               const nextSettings: ShopSettings = {
                 ...stateRef.current.settings,
-                phone: phone.trim(),
+                ...(cleanShopName ? { name: cleanShopName } : {}),
+                ...(cleanPhone ? { phone: cleanPhone } : {}),
               };
               updateState((prev) => ({ ...prev, settings: nextSettings }));
               if (isCloudAdmin) {
@@ -3504,14 +3522,23 @@ export default function App() {
                   tenantDocPath(activeTenantIdRef.current, 'shop_public/info'),
                   serializeShopPublic(nextSettings)
                 );
+                if (
+                  cleanShopName &&
+                  activeTenantIdRef.current !== INDIVIDUAL_TENANT_ID &&
+                  (accessProfile?.role === 'master' || accessProfile?.role === 'principal')
+                ) {
+                  void updateCompanyNameInCloud(activeTenantIdRef.current, cleanShopName);
+                }
               }
             }
             if (emailLower) {
               safeStorage.set(getEmailOnboardingStorageKey(emailLower), '1');
               await saveUserOnboardingStatus({
                 email: emailLower,
-                ownerName,
-                phone,
+                shopName: cleanShopName,
+                ownerName: cleanOwnerName,
+                phone: cleanPhone,
+                phoneVerified: Boolean(phoneVerified),
                 completed: true,
               });
             }
@@ -3525,8 +3552,10 @@ export default function App() {
               safeStorage.set(getEmailOnboardingStorageKey(emailLower), '1');
               await saveUserOnboardingStatus({
                 email: emailLower,
+                shopName: onboardingProfileShopName || stateRef.current.settings.name || '',
                 ownerName: onboardingProfileName || firebaseUser?.displayName || '',
                 phone: onboardingProfilePhone || stateRef.current.settings.phone || '',
+                phoneVerified: onboardingPhoneVerified,
                 completed: true,
               });
             }

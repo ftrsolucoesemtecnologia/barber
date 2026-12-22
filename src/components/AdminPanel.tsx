@@ -176,10 +176,17 @@ interface AdminPanelProps {
   onAddPlatformMaster?: (params: { email: string; name?: string }) => Promise<boolean>;
   onTogglePlatformMasterActive?: (email: string, active: boolean) => Promise<void>;
   onDeletePlatformMaster?: (email: string) => Promise<void>;
+  userShopName?: string | null;
   userDisplayName?: string | null;
   userPhone?: string | null;
+  userPhoneVerified?: boolean;
   needsFirstLoginOnboarding?: boolean;
-  onSaveFirstLoginContact?: (data: { ownerName: string; phone: string }) => Promise<void> | void;
+  onSaveFirstLoginContact?: (data: {
+    shopName: string;
+    ownerName: string;
+    phone: string;
+    phoneVerified: boolean;
+  }) => Promise<void> | void;
   onFinishFirstLoginOnboarding?: () => Promise<void> | void;
   themeMode?: ThemeMode;
   onToggleThemeMode?: () => void;
@@ -276,8 +283,10 @@ export function AdminPanel({
   onAddPlatformMaster,
   onTogglePlatformMasterActive,
   onDeletePlatformMaster,
+  userShopName = null,
   userDisplayName = null,
   userPhone = null,
+  userPhoneVerified = false,
   needsFirstLoginOnboarding = false,
   onSaveFirstLoginContact,
   onFinishFirstLoginOnboarding,
@@ -5890,8 +5899,10 @@ export function AdminPanel({
       <BarberAppOnboardingModal
         isOpen={onboardingOpen}
         userEmail={cloudUserEmail}
+        defaultShopName={userShopName || state.settings.name}
         defaultOwnerName={userDisplayName}
         defaultPhone={userPhone || state.settings.phone}
+        defaultPhoneVerified={userPhoneVerified}
         onCompleteRegistration={async (data) => {
           if (onSaveFirstLoginContact) {
             await onSaveFirstLoginContact(data);

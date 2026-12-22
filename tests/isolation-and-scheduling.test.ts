@@ -382,4 +382,6 @@ test('Production safeguards: external URL sanitizer rejects unsafe schemes and n
   assert.equal(cfg.projectId, 'ftrsolucoestecnologia');
   const rules = fs.readFileSync(path.resolve(process.cwd(), 'firestore.rules'), 'utf8');
   assert.match(rules, /existing\(\)\.date >= ''/);
+  assert.match(rules, /'shopName'/);
+  assert.match(rules, /'phoneVerified'/);
 });
