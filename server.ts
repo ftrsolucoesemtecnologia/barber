@@ -84,29 +84,54 @@ function buildAssistantSystemInstruction(activeTabLabel: string, shopName: strin
   ].join('\n');
 }
 
+function extractGeminiErrorDetails(error: unknown): {
+  statusNum: number;
+  combinedText: string;
+} {
+  const errObj = error as {
+    status?: number;
+    statusCode?: number;
+    code?: string | number;
+    message?: string;
+    body?: string;
+    cause?: { statusCode?: number; body?: string; message?: string };
+  } | null;
+  const statusNum = Number(
+    errObj?.statusCode || errObj?.status || errObj?.cause?.statusCode || errObj?.code || 0
+  );
+  const combinedText = [
+    errObj?.message,
+    errObj?.body,
+    errObj?.cause?.message,
+    errObj?.cause?.body,
+    typeof error === 'string' ? error : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return { statusNum, combinedText };
+}
+
 function mapGeminiError(error: unknown): { status: number; message: string } {
-  const errObj = error as { status?: number; code?: string | number; message?: string } | null;
-  const msg = String(errObj?.message || error || '');
-  const statusNum = Number(errObj?.status || errObj?.code || 0);
+  const { statusNum, combinedText } = extractGeminiErrorDetails(error);
 
   if (
     statusNum === 403 ||
-    /PERMISSION_DENIED|API_KEY_INVALID|invalid api key/i.test(msg)
+    /PERMISSION_DENIED|API_KEY_INVALID|API key not valid|invalid api key/i.test(combinedText)
   ) {
     return {
-      status: 403,
+      status: statusNum === 400 ? 400 : 403,
       message:
-        'A chave da API Gemini não está válida ou sem permissão. Confira a configuração em Settings > Secrets.',
+        'A chave da API do Gemini (GEMINI_API_KEY) não é válida ou está sem permissão. Verifique a configuração de segredos do ambiente e tente novamente.',
     };
   }
-  if (statusNum === 429 || /RESOURCE_EXHAUSTED|quota|rate limit/i.test(msg)) {
+  if (statusNum === 429 || /RESOURCE_EXHAUSTED|quota|rate limit/i.test(combinedText)) {
     return {
       status: 429,
       message:
-        'O Assistente Gemini atingiu o limite temporário de requisições. Aguarde alguns instantes e tente novamente.',
+        'O Assistente Gemini atingiu o limite temporário de uso (cota). Aguarde alguns instantes e tente novamente.',
     };
   }
-  if (statusNum === 404 || /NOT_FOUND/i.test(msg)) {
+  if (statusNum === 404 || /NOT_FOUND/i.test(combinedText)) {
     return {
       status: 502,
       message:
@@ -121,10 +146,13 @@ function mapGeminiError(error: unknown): { status: number; message: string } {
 }
 
 function isTransientGeminiError(error: unknown): boolean {
-  const errObj = error as { status?: number; code?: string | number; message?: string } | null;
-  const statusNum = Number(errObj?.status || errObj?.code || 0);
-  const msg = String(errObj?.message || '');
-  return statusNum === 500 || statusNum === 503 || statusNum === 504 || /ECONNRESET|ETIMEDOUT|fetch failed/i.test(msg);
+  const { statusNum, combinedText } = extractGeminiErrorDetails(error);
+  return (
+    statusNum === 500 ||
+    statusNum === 503 ||
+    statusNum === 504 ||
+    /ECONNRESET|ETIMEDOUT|fetch failed/i.test(combinedText)
+  );
 }
 
 interface IncomingChatMessage {
