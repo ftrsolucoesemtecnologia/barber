@@ -204,7 +204,6 @@ export default function App() {
   const [onboardingProfileShopName, setOnboardingProfileShopName] = useState<string>('');
   const [onboardingProfileName, setOnboardingProfileName] = useState<string>('');
   const [onboardingProfilePhone, setOnboardingProfilePhone] = useState<string>('');
-  const [onboardingPhoneVerified, setOnboardingPhoneVerified] = useState<boolean>(false);
   const [clientThemeOverride, setClientThemeOverride] = useState<ThemeMode | null>(() => {
     const saved = safeStorage.get(getClientThemeStorageKey(activeTenantId));
     return saved === 'light' || saved === 'dark' ? saved : null;
@@ -297,12 +296,10 @@ export default function App() {
           setOnboardingProfileShopName(status.shopName || stateRef.current.settings.name || '');
           setOnboardingProfileName(status.ownerName || fallbackName);
           setOnboardingProfilePhone(status.phone || '');
-          setOnboardingPhoneVerified(status.phoneVerified === true);
         } else {
           setOnboardingProfileShopName(status?.shopName || stateRef.current.settings.name || '');
           setOnboardingProfileName(status?.ownerName || fallbackName);
           setOnboardingProfilePhone(status?.phone || stateRef.current.settings.phone || '');
-          setOnboardingPhoneVerified(status?.phoneVerified === true);
           setNeedsEmailOnboarding(true);
         }
       } catch {
@@ -310,7 +307,6 @@ export default function App() {
         setOnboardingProfileShopName(stateRef.current.settings.name || '');
         setOnboardingProfileName(fallbackName);
         setOnboardingProfilePhone(stateRef.current.settings.phone || '');
-        setOnboardingPhoneVerified(false);
         setNeedsEmailOnboarding(!localSeen);
       }
     },
@@ -3495,16 +3491,14 @@ export default function App() {
           userShopName={onboardingProfileShopName || state.settings.name || null}
           userDisplayName={onboardingProfileName || firebaseUser?.displayName || accessProfile?.name || null}
           userPhone={onboardingProfilePhone || state.settings.phone || null}
-          userPhoneVerified={onboardingPhoneVerified}
           needsFirstLoginOnboarding={needsEmailOnboarding}
-          onSaveFirstLoginContact={async ({ shopName, ownerName, phone, phoneVerified }) => {
+          onSaveFirstLoginContact={async ({ shopName, ownerName, phone }) => {
             const cleanShopName = shopName.trim();
             const cleanOwnerName = ownerName.trim();
             const cleanPhone = phone.trim();
             setOnboardingProfileShopName(cleanShopName);
             setOnboardingProfileName(cleanOwnerName);
             setOnboardingProfilePhone(cleanPhone);
-            setOnboardingPhoneVerified(Boolean(phoneVerified));
 
             const emailLower = (firebaseUser?.email || accessProfile?.email || '')
               .trim()
@@ -3538,7 +3532,6 @@ export default function App() {
                 shopName: cleanShopName,
                 ownerName: cleanOwnerName,
                 phone: cleanPhone,
-                phoneVerified: Boolean(phoneVerified),
                 completed: true,
               });
             }
@@ -3555,7 +3548,6 @@ export default function App() {
                 shopName: onboardingProfileShopName || stateRef.current.settings.name || '',
                 ownerName: onboardingProfileName || firebaseUser?.displayName || '',
                 phone: onboardingProfilePhone || stateRef.current.settings.phone || '',
-                phoneVerified: onboardingPhoneVerified,
                 completed: true,
               });
             }

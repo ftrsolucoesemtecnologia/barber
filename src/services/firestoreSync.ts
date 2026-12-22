@@ -1994,7 +1994,6 @@ export interface UserOnboardingProfile {
   ownerName: string;
   phone: string;
   shopName?: string;
-  phoneVerified?: boolean;
   completed: boolean;
 }
 
@@ -2013,7 +2012,6 @@ export async function getUserOnboardingStatus(
       ownerName: String(d.ownerName || ''),
       phone: String(d.phone || ''),
       shopName: typeof d.shopName === 'string' ? d.shopName : undefined,
-      phoneVerified: d.phoneVerified === true,
       completed: Boolean(d.completed),
     };
   } catch (error) {
@@ -2027,19 +2025,15 @@ export async function saveUserOnboardingStatus(params: {
   ownerName: string;
   phone: string;
   shopName?: string;
-  phoneVerified?: boolean;
   completed: boolean;
 }): Promise<void> {
   const emailLower = String(params.email || '').trim().toLowerCase();
   if (!isValidEmailAddress(emailLower)) return;
   const cleanName = clampStr(params.ownerName.trim(), 120);
   const cleanPhone = clampStr(params.phone.trim(), 30);
-  const optionalFields: { shopName?: string; phoneVerified?: boolean } = {};
+  const optionalFields: { shopName?: string } = {};
   if (typeof params.shopName === 'string') {
     optionalFields.shopName = clampStr(params.shopName.trim(), 120);
-  }
-  if (typeof params.phoneVerified === 'boolean') {
-    optionalFields.phoneVerified = params.phoneVerified;
   }
   const ref = doc(db, 'user_onboarding', emailLower);
   const path = `user_onboarding/${emailLower}`;

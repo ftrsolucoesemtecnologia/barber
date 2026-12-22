@@ -524,13 +524,12 @@ service cloud.firestore {
 
     function isValidUserOnboarding(data, docId) {
       return data.keys().hasAll(['email', 'ownerName', 'phone', 'completed', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['email', 'ownerName', 'phone', 'shopName', 'phoneVerified', 'completed', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'ownerName', 'phone', 'shopName', 'completed', 'createdAt', 'updatedAt']) &&
         data.email == docId &&
         isValidEmailDocId(data.email) &&
         data.ownerName is string && data.ownerName.size() <= 120 &&
         data.phone is string && data.phone.size() <= 30 &&
         (!('shopName' in data) || (data.shopName is string && data.shopName.size() <= 120)) &&
-        (!('phoneVerified' in data) || data.phoneVerified is bool) &&
         data.completed is bool &&
         data.createdAt is timestamp &&
         data.updatedAt == request.time;
@@ -938,7 +937,7 @@ service cloud.firestore {
         isValidUserOnboarding(incoming(), emailKey) &&
         incoming().email == existing().email &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['ownerName', 'phone', 'shopName', 'phoneVerified', 'completed', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['ownerName', 'phone', 'shopName', 'completed', 'updatedAt']);
       allow delete: if isMaster() && isValidEmailDocId(emailKey);
     }
 

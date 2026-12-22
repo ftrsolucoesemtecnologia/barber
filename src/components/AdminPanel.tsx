@@ -58,6 +58,7 @@ import {
   BarberAppFieldTourOverlay,
   BarberAppOnboardingModal,
 } from './GuidedTourWizard';
+import { GeminiHelpAssistant } from './GeminiHelpAssistant';
 import {
   DEFAULT_BRAND_PRIMARY,
   DEFAULT_BRAND_SECONDARY,
@@ -179,13 +180,11 @@ interface AdminPanelProps {
   userShopName?: string | null;
   userDisplayName?: string | null;
   userPhone?: string | null;
-  userPhoneVerified?: boolean;
   needsFirstLoginOnboarding?: boolean;
   onSaveFirstLoginContact?: (data: {
     shopName: string;
     ownerName: string;
     phone: string;
-    phoneVerified: boolean;
   }) => Promise<void> | void;
   onFinishFirstLoginOnboarding?: () => Promise<void> | void;
   themeMode?: ThemeMode;
@@ -286,7 +285,6 @@ export function AdminPanel({
   userShopName = null,
   userDisplayName = null,
   userPhone = null,
-  userPhoneVerified = false,
   needsFirstLoginOnboarding = false,
   onSaveFirstLoginContact,
   onFinishFirstLoginOnboarding,
@@ -5902,7 +5900,6 @@ export function AdminPanel({
         defaultShopName={userShopName || state.settings.name}
         defaultOwnerName={userDisplayName}
         defaultPhone={userPhone || state.settings.phone}
-        defaultPhoneVerified={userPhoneVerified}
         onCompleteRegistration={async (data) => {
           if (onSaveFirstLoginContact) {
             await onSaveFirstLoginContact(data);
@@ -5922,6 +5919,8 @@ export function AdminPanel({
         }
         onFinish={handleSkipAllTutorial}
       />
+
+      <GeminiHelpAssistant activeTab={activeTab} shopName={state.settings.name} />
     </div>
   );
 }

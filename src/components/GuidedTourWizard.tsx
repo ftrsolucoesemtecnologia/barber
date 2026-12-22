@@ -1,13 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { ConfirmationResult, RecaptchaVerifier } from 'firebase/auth';
 import { AdminTab } from '../types/barber';
 import { formatPhoneInput, normalizePhoneDigits } from '../data/defaultState';
-import {
-  confirmPhoneVerificationCode,
-  isFirebasePhoneMatched,
-  mapPhoneAuthError,
-  sendPhoneVerificationSms,
-} from '../firebase';
 
 export function getEmailOnboardingStorageKey(email?: string | null): string {
   const clean = String(email || '')
@@ -168,19 +161,14 @@ interface BarberAppOnboardingModalProps {
   defaultShopName?: string | null;
   defaultOwnerName?: string | null;
   defaultPhone?: string | null;
-  defaultPhoneVerified?: boolean;
   onCompleteRegistration: (data: {
     shopName: string;
     ownerName: string;
     phone: string;
-    phoneVerified: boolean;
   }) => Promise<void> | void;
   onSkipAll: () => void;
   onStartSpotlightTour: () => void;
 }
-
-const RECAPTCHA_CONTAINER_ID = 'onb-recaptcha-container';
-const SMS_RESEND_COOLDOWN_SEC = 45;
 
 export function BarberAppOnboardingModal({
   isOpen,
@@ -188,196 +176,38 @@ export function BarberAppOnboardingModal({
   defaultShopName,
   defaultOwnerName,
   defaultPhone,
-  defaultPhoneVerified = false,
   onCompleteRegistration,
   onSkipAll,
   onStartSpotlightTour,
 }: BarberAppOnboardingModalProps) {
-  // 1: Cadastro Inicial (Nome da barbearia + Proprietário + Telefone/SMS) | 2: Boas-vindas ao BarberApp
+  // 1: Cadastro Inicial (Nome da barbearia + Proprietário + Telefone) | 2: Boas-vindas ao BarberApp
   const [step, setStep] = useState<1 | 2>(1);
   const [shopName, setShopName] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [phone, setPhone] = useState('');
-  const [phoneVerified, setPhoneVerified] = useState(false);
-  const [smsSent, setSmsSent] = useState(false);
-  const [smsCode, setSmsCode] = useState('');
-  const [sendingSms, setSendingSms] = useState(false);
-  const [verifyingSms, setVerifyingSms] = useState(false);
-  const [smsCooldown, setSmsCooldown] = useState(0);
-  const [smsNotice, setSmsNotice] = useState<{
-    tone: 'info' | 'warning' | 'error' | 'success';
-    text: string;
-  } | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const confirmationResultRef = useRef<ConfirmationResult | null>(null);
-  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const prevIsOpenRef = useRef<boolean>(false);
-
-  const clearRecaptcha = useCallback(() => {
-    if (recaptchaVerifierRef.current) {
-      try {
-        recaptchaVerifierRef.current.clear();
-      } catch {
-        // ignore cleanup errors
-      }
-      recaptchaVerifierRef.current = null;
-    }
-    const el = typeof document !== 'undefined' ? document.getElementById(RECAPTCHA_CONTAINER_ID) : null;
-    if (el) {
-      el.innerHTML = '';
-    }
-  }, []);
 
   useEffect(() => {
     const wasOpen = prevIsOpenRef.current;
     prevIsOpenRef.current = isOpen;
 
     if (isOpen && !wasOpen) {
-      const initialPhone = defaultPhone ? formatPhoneInput(defaultPhone) : '';
-      const alreadyMatched =
-        Boolean(defaultPhoneVerified && normalizePhoneDigits(initialPhone).length >= 10) ||
-        isFirebasePhoneMatched(initialPhone);
       setStep(1);
       setShopName(defaultShopName || '');
       setOwnerName(defaultOwnerName || '');
-      setPhone(initialPhone);
-      setPhoneVerified(alreadyMatched);
-      setSmsSent(false);
-      setSmsCode('');
-      setSendingSms(false);
-      setVerifyingSms(false);
-      setSmsCooldown(0);
-      setSmsNotice(null);
+      setPhone(defaultPhone ? formatPhoneInput(defaultPhone) : '');
       setErrorMsg('');
       setSaving(false);
-      confirmationResultRef.current = null;
-    } else if (!isOpen && wasOpen) {
-      clearRecaptcha();
-      confirmationResultRef.current = null;
     }
-  }, [isOpen, defaultShopName, defaultOwnerName, defaultPhone, defaultPhoneVerified, clearRecaptcha]);
-
-  useEffect(() => {
-    return () => {
-      clearRecaptcha();
-    };
-  }, [clearRecaptcha]);
-
-  useEffect(() => {
-    if (smsCooldown <= 0) return;
-    const timer = setInterval(() => {
-      setSmsCooldown((prev) => (prev > 1 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [smsCooldown]);
+  }, [isOpen, defaultShopName, defaultOwnerName, defaultPhone]);
 
   if (!isOpen) return null;
 
   const firstName = ownerName.trim().split(/\s+/)[0] || '';
   const cleanPhoneDigits = normalizePhoneDigits(phone);
-  const canSendSms = cleanPhoneDigits.length >= 10 && !sendingSms && !phoneVerified && smsCooldown === 0;
-
-  const handlePhoneChange = (raw: string) => {
-    const formatted = formatPhoneInput(raw);
-    const nextDigits = normalizePhoneDigits(formatted);
-    setPhone(formatted);
-    if (errorMsg) setErrorMsg('');
-    if (nextDigits !== cleanPhoneDigits) {
-      setSmsSent(false);
-      setSmsCode('');
-      setSmsNotice(null);
-      confirmationResultRef.current = null;
-      setPhoneVerified(isFirebasePhoneMatched(formatted));
-      clearRecaptcha();
-    }
-  };
-
-  const handleSendSms = async () => {
-    if (cleanPhoneDigits.length < 10) {
-      setErrorMsg('Informe um telefone válido com DDD antes de enviar o SMS.');
-      return;
-    }
-    if (isFirebasePhoneMatched(phone)) {
-      setPhoneVerified(true);
-      setSmsSent(false);
-      setSmsNotice({ tone: 'success', text: 'Este telefone já está verificado na sua conta Google!' });
-      return;
-    }
-
-    setErrorMsg('');
-    setSmsNotice(null);
-    setSendingSms(true);
-    clearRecaptcha();
-    try {
-      const { confirmationResult, verifier } = await sendPhoneVerificationSms(
-        phone,
-        RECAPTCHA_CONTAINER_ID
-      );
-      confirmationResultRef.current = confirmationResult;
-      recaptchaVerifierRef.current = verifier;
-      setSmsSent(true);
-      setSmsCode('');
-      setSmsCooldown(SMS_RESEND_COOLDOWN_SEC);
-      setSmsNotice({
-        tone: 'info',
-        text: `Enviamos um SMS com código de 6 dígitos para ${formatPhoneInput(phone)}. Digite o código abaixo para confirmar.`,
-      });
-    } catch (error) {
-      const mapped = mapPhoneAuthError(error);
-      clearRecaptcha();
-      setSmsSent(false);
-      setSmsNotice({
-        tone: mapped.providerNotReady ? 'warning' : 'error',
-        text: mapped.message,
-      });
-    } finally {
-      setSendingSms(false);
-    }
-  };
-
-  const handleConfirmSmsCode = async (): Promise<boolean> => {
-    const digits = smsCode.replace(/\D/g, '');
-    if (digits.length !== 6) {
-      setSmsNotice({
-        tone: 'error',
-        text: 'Digite os 6 dígitos enviados por SMS.',
-      });
-      return false;
-    }
-    if (!confirmationResultRef.current) {
-      setSmsNotice({
-        tone: 'error',
-        text: 'Solicite o envio do SMS antes de confirmar o código.',
-      });
-      return false;
-    }
-
-    setVerifyingSms(true);
-    setErrorMsg('');
-    try {
-      await confirmPhoneVerificationCode(confirmationResultRef.current, digits);
-      setPhoneVerified(true);
-      setSmsSent(false);
-      setSmsCode('');
-      clearRecaptcha();
-      setSmsNotice({
-        tone: 'success',
-        text: 'Telefone verificado por SMS com sucesso!',
-      });
-      return true;
-    } catch (error) {
-      const mapped = mapPhoneAuthError(error);
-      setSmsNotice({
-        tone: 'error',
-        text: mapped.message,
-      });
-      return false;
-    } finally {
-      setVerifyingSms(false);
-    }
-  };
 
   const handleSubmitStep1 = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -397,13 +227,6 @@ export function BarberAppOnboardingModal({
       return;
     }
 
-    let finalVerified = phoneVerified || isFirebasePhoneMatched(phone);
-    if (!finalVerified && smsSent && smsCode.replace(/\D/g, '').length === 6) {
-      const ok = await handleConfirmSmsCode();
-      if (!ok) return;
-      finalVerified = true;
-    }
-
     setErrorMsg('');
     setSaving(true);
     try {
@@ -411,9 +234,7 @@ export function BarberAppOnboardingModal({
         shopName: cleanShopName,
         ownerName: cleanOwnerName,
         phone: formatPhoneInput(phone),
-        phoneVerified: finalVerified,
       });
-      clearRecaptcha();
       setStep(2);
     } finally {
       setSaving(false);
@@ -431,9 +252,6 @@ export function BarberAppOnboardingModal({
           className="pointer-events-none absolute -top-24 -right-24 w-48 h-48 rounded-full blur-3xl opacity-25"
           style={{ background: 'var(--brand-primary)' }}
         />
-
-        {/* Container invisível do reCAPTCHA do Firebase Phone Auth */}
-        <div id={RECAPTCHA_CONTAINER_ID} className="hidden" />
 
         {/* Cabeçalho */}
         <div className="flex items-center justify-between gap-3 relative">
@@ -467,7 +285,7 @@ export function BarberAppOnboardingModal({
           />
         </div>
 
-        {/* ETAPA 1: NOME DA BARBEARIA + PROPRIETÁRIO + TELEFONE COM VERIFICAÇÃO SMS */}
+        {/* ETAPA 1: NOME DA BARBEARIA + PROPRIETÁRIO + TELEFONE */}
         {step === 1 && (
           <form onSubmit={(e) => void handleSubmitStep1(e)} className="space-y-4 fade-in">
             <div>
@@ -475,7 +293,7 @@ export function BarberAppOnboardingModal({
                 Que bom ter você por aqui!
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-gray-400 mt-1">
-                Preencha os dados da sua barbearia para personalizar o <strong className="brand-text">BarberApp</strong> e confirme seu telefone por SMS.
+                Preencha os dados da sua barbearia para personalizar seu acesso inicial ao <strong className="brand-text">BarberApp</strong>.
               </p>
             </div>
 
@@ -535,131 +353,25 @@ export function BarberAppOnboardingModal({
               </div>
 
               <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <label
-                    htmlFor="onb-owner-phone"
-                    className="block text-xs font-semibold text-slate-700 dark:text-gray-300"
-                  >
-                    Telefone *
-                  </label>
-                  {phoneVerified && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                      <i className="fa-solid fa-circle-check" /> Verificado por SMS
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    id="onb-owner-phone"
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => handlePhoneChange(e.target.value)}
-                    placeholder="(38) 99999-9999"
-                    className="flex-1 app-inset rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white brand-focus"
-                  />
-                  {!phoneVerified && (
-                    <button
-                      id="btn-send-sms-code"
-                      type="button"
-                      disabled={!canSendSms}
-                      onClick={() => void handleSendSms()}
-                      className="sm:w-36 px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white/10 dark:hover:bg-white/20 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                    >
-                      <i className={`fa-solid ${sendingSms ? 'fa-spinner fa-spin' : 'fa-comment-sms'}`} />
-                      <span>
-                        {sendingSms
-                          ? 'Enviando...'
-                          : smsCooldown > 0
-                            ? `Aguarde ${smsCooldown}s`
-                            : smsSent
-                              ? 'Reenviar SMS'
-                              : 'Enviar SMS'}
-                      </span>
-                    </button>
-                  )}
-                </div>
-                {!phoneVerified && !smsSent && !smsNotice && (
-                  <p className="text-[11px] text-slate-500 dark:text-gray-400 mt-1.5">
-                    Clique em <strong className="text-slate-700 dark:text-gray-200">Enviar SMS</strong> para receber um código verificador de 6 dígitos no celular.
-                  </p>
-                )}
-              </div>
-
-              {smsSent && !phoneVerified && (
-                <div className="rounded-2xl app-inset brand-border p-4 space-y-3 fade-in">
-                  <div className="flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="onb-sms-code"
-                      className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5"
-                    >
-                      <i className="fa-solid fa-shield-halved brand-text" />
-                      Código verificador (6 dígitos)
-                    </label>
-                    <button
-                      type="button"
-                      disabled={smsCooldown > 0 || sendingSms}
-                      onClick={() => void handleSendSms()}
-                      className="text-[11px] font-semibold brand-text hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
-                    >
-                      {smsCooldown > 0 ? `Reenviar em ${smsCooldown}s` : 'Reenviar código'}
-                    </button>
-                  </div>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      id="onb-sms-code"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={6}
-                      value={smsCode}
-                      onChange={(e) => {
-                        setSmsCode(e.target.value.replace(/\D/g, '').slice(0, 6));
-                        if (errorMsg) setErrorMsg('');
-                      }}
-                      placeholder="000000"
-                      className="flex-1 bg-white dark:bg-black/40 border border-slate-300 dark:border-white/15 rounded-xl px-4 py-2.5 text-center font-mono text-lg font-bold tracking-[0.4em] text-slate-900 dark:text-white brand-focus"
-                    />
-                    <button
-                      id="btn-confirm-sms-code"
-                      type="button"
-                      disabled={verifyingSms || smsCode.length !== 6}
-                      onClick={() => void handleConfirmSmsCode()}
-                      className="sm:w-36 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                    >
-                      <i className={`fa-solid ${verifyingSms ? 'fa-spinner fa-spin' : 'fa-check'}`} />
-                      <span>{verifyingSms ? 'Validando...' : 'Confirmar'}</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {smsNotice && (
-                <div
-                  className={`text-xs rounded-xl px-3.5 py-2.5 border leading-relaxed flex items-start gap-2 ${
-                    smsNotice.tone === 'success'
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                      : smsNotice.tone === 'warning'
-                        ? 'bg-amber-500/10 border-amber-500/35 text-amber-800 dark:text-amber-200'
-                        : smsNotice.tone === 'error'
-                          ? 'bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-400'
-                          : 'bg-sky-500/10 border-sky-500/30 text-sky-800 dark:text-sky-200'
-                  }`}
+                <label
+                  htmlFor="onb-owner-phone"
+                  className="block text-xs font-semibold text-slate-700 dark:text-gray-300 mb-1.5"
                 >
-                  <i
-                    className={`fa-solid mt-0.5 shrink-0 ${
-                      smsNotice.tone === 'success'
-                        ? 'fa-circle-check'
-                        : smsNotice.tone === 'warning'
-                          ? 'fa-triangle-exclamation'
-                          : smsNotice.tone === 'error'
-                            ? 'fa-circle-exclamation'
-                            : 'fa-circle-info'
-                    }`}
-                  />
-                  <span className="break-words">{smsNotice.text}</span>
-                </div>
-              )}
+                  Telefone *
+                </label>
+                <input
+                  id="onb-owner-phone"
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(formatPhoneInput(e.target.value));
+                    if (errorMsg) setErrorMsg('');
+                  }}
+                  placeholder="(38) 99999-9999"
+                  className="w-full app-inset rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white brand-focus"
+                />
+              </div>
             </div>
 
             {errorMsg && (
@@ -670,7 +382,7 @@ export function BarberAppOnboardingModal({
 
             <button
               type="submit"
-              disabled={saving || verifyingSms}
+              disabled={saving}
               className="w-full py-3.5 px-6 rounded-xl gold-gradient font-bold text-sm shadow-lg hover:brightness-110 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <span>{saving ? 'Salvando...' : 'Continuar para Boas-Vindas'}</span>
@@ -709,9 +421,6 @@ export function BarberAppOnboardingModal({
                 Cada corte transforma o dia dos seus clientes, e este sistema nasceu para organizar sua agenda e financeiro com leveza, clareza e praticidade.
               </p>
               <p className="text-emerald-700 dark:text-emerald-300 font-medium">
-                {phoneVerified
-                  ? 'Seu telefone foi verificado por SMS com sucesso. '
-                  : ''}
                 Você pode personalizar logomarca, cores, endereço e horários quando quiser em <strong>Configurações</strong>. Agora vamos dar um passeio rápido piscando nos botões principais!
               </p>
             </div>

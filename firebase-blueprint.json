@@ -1071,9 +1071,6 @@
           "type": "string",
           "maxLength": 120
         },
-        "phoneVerified": {
-          "type": "boolean"
-        },
         "completed": {
           "type": "boolean"
         },
