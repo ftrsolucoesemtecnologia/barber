@@ -35,7 +35,7 @@ import {
   sanitizeSafeExternalUrl,
   shiftDateStr,
 } from '../data/defaultState';
-import { OWNER_ADMIN_EMAIL } from '../firebase';
+import { BOOTSTRAP_MASTER_EMAILS, isBootstrapMasterEmail } from '../firebase';
 import {
   AbsenceModal,
   BankAccountModal,
@@ -505,7 +505,7 @@ export function AdminPanel({
     : [];
 
   const visibleUsers = accessUsers.filter((u) => {
-    if (u.email.toLowerCase() === OWNER_ADMIN_EMAIL) return false;
+    if (isBootstrapMasterEmail(u.email)) return false;
     if (isMaster) return true;
     if (accessProfile) return u.companyId === accessProfile.companyId;
     return false;
@@ -4345,7 +4345,7 @@ export function AdminPanel({
                                 Meu Ambiente Pessoal (Master)
                               </p>
                               <p className="text-xs text-slate-500 dark:text-gray-400 truncate">
-                                Exclusivo de {OWNER_ADMIN_EMAIL} — invisível para clientes
+                                Exclusivo dos Masters ({BOOTSTRAP_MASTER_EMAILS.join(', ')}) — invisível para clientes
                               </p>
                             </div>
                           </div>
@@ -4639,13 +4639,17 @@ export function AdminPanel({
                     <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#0B0C0E]/60 divide-y divide-slate-200 dark:divide-white/10 overflow-hidden">
                       {isMaster &&
                         (userCompanyFilter === 'all' ||
-                          userCompanyFilter === INDIVIDUAL_TENANT_ID) && (
-                          <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                          userCompanyFilter === INDIVIDUAL_TENANT_ID) &&
+                        BOOTSTRAP_MASTER_EMAILS.map((masterEmail) => (
+                          <div
+                            key={masterEmail}
+                            className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
+                          >
                             <div className="flex items-center gap-3 min-w-0">
                               <i className="fa-solid fa-crown text-amber-500 dark:text-amber-400 text-sm shrink-0" />
                               <div className="min-w-0">
                                 <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                                  {OWNER_ADMIN_EMAIL}
+                                  {masterEmail}
                                 </p>
                                 <p className="text-xs text-slate-500 dark:text-gray-400 truncate">
                                   Proprietário Master (Bootstrap) — invisível nas listas dos clientes
@@ -4656,7 +4660,7 @@ export function AdminPanel({
                               Master
                             </span>
                           </div>
-                        )}
+                        ))}
 
                       {filteredAccessUsers.length === 0 ? (
                         <div className="px-4 py-5 text-center text-xs sm:text-sm text-slate-500 dark:text-gray-400">
@@ -4799,7 +4803,7 @@ export function AdminPanel({
                           </div>
                         </div>
                         <span className="px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-600 dark:bg-white/5 dark:border-white/10 dark:text-gray-300 tabular-nums shrink-0">
-                          {1 + platformMasters.length} Master(s)
+                          {BOOTSTRAP_MASTER_EMAILS.length + platformMasters.length} Master(s)
                         </span>
                       </div>
 
@@ -4855,23 +4859,28 @@ export function AdminPanel({
                       </form>
 
                       <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#0B0C0E]/60 divide-y divide-slate-200 dark:divide-white/10 overflow-hidden">
-                        {/* Proprietário Bootstrap Permanente */}
-                        <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <i className="fa-solid fa-crown text-amber-500 dark:text-amber-400 text-sm shrink-0" />
-                            <div className="min-w-0">
-                              <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                                {OWNER_ADMIN_EMAIL}
-                              </p>
-                              <p className="text-xs text-slate-500 dark:text-gray-400 truncate">
-                                Proprietário Bootstrap (permanente)
-                              </p>
+                        {/* Proprietários Bootstrap Permanentes */}
+                        {BOOTSTRAP_MASTER_EMAILS.map((masterEmail) => (
+                          <div
+                            key={masterEmail}
+                            className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <i className="fa-solid fa-crown text-amber-500 dark:text-amber-400 text-sm shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                                  {masterEmail}
+                                </p>
+                                <p className="text-xs text-slate-500 dark:text-gray-400 truncate">
+                                  Proprietário Bootstrap (permanente)
+                                </p>
+                              </div>
                             </div>
+                            <span className="px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300 text-xs font-bold shrink-0">
+                              Bootstrap
+                            </span>
                           </div>
-                          <span className="px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300 text-xs font-bold shrink-0">
-                            Bootstrap
-                          </span>
-                        </div>
+                        ))}
 
                         {platformMasters.map((masterItem) => {
                           const isConfirmingDelete = confirmDeleteMasterEmail === masterItem.email;

@@ -17,7 +17,17 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export const OWNER_ADMIN_EMAIL = 'fernandobatistasena@gmail.com';
+export const BOOTSTRAP_MASTER_EMAILS = [
+  'ftrsolucoesemtecnologia@gmail.com',
+  'fernandobatistasena@gmail.com',
+] as const;
+
+export const OWNER_ADMIN_EMAIL = 'ftrsolucoesemtecnologia@gmail.com';
+
+export function isBootstrapMasterEmail(email?: string | null): boolean {
+  const clean = String(email || '').trim().toLowerCase();
+  return (BOOTSTRAP_MASTER_EMAILS as readonly string[]).includes(clean);
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -107,7 +117,7 @@ export async function resolveDetailedFirebaseAccess(
   }
   const emailLower = user.email.trim().toLowerCase();
 
-  if (emailLower === OWNER_ADMIN_EMAIL) {
+  if (isBootstrapMasterEmail(emailLower)) {
     return {
       status: 'granted',
       session: {

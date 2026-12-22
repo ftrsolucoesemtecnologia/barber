@@ -18,8 +18,8 @@ import {
   db,
   getSlotDocId,
   handleFirestoreError,
+  isBootstrapMasterEmail,
   OperationType,
-  OWNER_ADMIN_EMAIL,
 } from '../firebase';
 import {
   AbsenceKind,
@@ -1543,7 +1543,7 @@ export function subscribeAccessUsers(
             createdBy: typeof d.createdBy === 'string' ? d.createdBy : undefined,
           };
         })
-        .filter((u) => u.email !== OWNER_ADMIN_EMAIL);
+        .filter((u) => !isBootstrapMasterEmail(u.email));
 
       items.sort((a, b) => a.email.localeCompare(b.email, 'pt-BR'));
       onData(items);
@@ -1668,7 +1668,7 @@ export async function createIsolatedCompanyInCloud(params: {
     if (!isValidEmailAddress(cleanOwnerEmail)) {
       throw new Error('Informe um e-mail Gmail válido para o Administrador Principal.');
     }
-    if (cleanOwnerEmail === OWNER_ADMIN_EMAIL) {
+    if (isBootstrapMasterEmail(cleanOwnerEmail)) {
       throw new Error('O e-mail Master não pode ser cadastrado como administrador de cliente.');
     }
   }
@@ -1823,7 +1823,7 @@ export async function upsertAccessUserInCloud(params: {
   if (!isValidEmailAddress(emailLower)) {
     throw new Error('Informe um endereço Gmail válido.');
   }
-  if (emailLower === OWNER_ADMIN_EMAIL) {
+  if (isBootstrapMasterEmail(emailLower)) {
     throw new Error('O Proprietário Master já possui acesso total e não pode ser alterado aqui.');
   }
 
@@ -1875,7 +1875,7 @@ export async function toggleAccessUserSuspendedInCloud(
   suspended: boolean
 ): Promise<void> {
   const emailLower = email.trim().toLowerCase();
-  if (!isValidEmailAddress(emailLower) || emailLower === OWNER_ADMIN_EMAIL) return;
+  if (!isValidEmailAddress(emailLower) || isBootstrapMasterEmail(emailLower)) return;
   const path = `access_users/${emailLower}`;
   try {
     await updateDoc(doc(db, 'access_users', emailLower), {
@@ -1889,7 +1889,7 @@ export async function toggleAccessUserSuspendedInCloud(
 
 export async function deleteAccessUserFromCloud(email: string): Promise<void> {
   const emailLower = email.trim().toLowerCase();
-  if (!isValidEmailAddress(emailLower) || emailLower === OWNER_ADMIN_EMAIL) return;
+  if (!isValidEmailAddress(emailLower) || isBootstrapMasterEmail(emailLower)) return;
   await deleteSingleDoc(`access_users/${emailLower}`);
 }
 
@@ -1916,7 +1916,7 @@ export function subscribePlatformMasters(
             createdBy: typeof d.createdBy === 'string' ? d.createdBy : undefined,
           };
         })
-        .filter((m) => m.email !== OWNER_ADMIN_EMAIL);
+        .filter((m) => !isBootstrapMasterEmail(m.email));
 
       items.sort((a, b) => a.email.localeCompare(b.email, 'pt-BR'));
       onData(items);
@@ -1934,7 +1934,7 @@ export async function upsertPlatformMasterInCloud(params: {
   if (!isValidEmailAddress(emailLower)) {
     throw new Error('Informe um e-mail Google válido para o novo Master.');
   }
-  if (emailLower === OWNER_ADMIN_EMAIL) {
+  if (isBootstrapMasterEmail(emailLower)) {
     throw new Error('O Proprietário Bootstrap já é Master permanente.');
   }
 
@@ -1971,7 +1971,7 @@ export async function togglePlatformMasterActiveInCloud(
   active: boolean
 ): Promise<void> {
   const emailLower = String(email || '').trim().toLowerCase();
-  if (!isValidEmailAddress(emailLower) || emailLower === OWNER_ADMIN_EMAIL) return;
+  if (!isValidEmailAddress(emailLower) || isBootstrapMasterEmail(emailLower)) return;
   const path = `platform_masters/${emailLower}`;
   try {
     await updateDoc(doc(db, 'platform_masters', emailLower), {
@@ -1985,7 +1985,7 @@ export async function togglePlatformMasterActiveInCloud(
 
 export async function deletePlatformMasterFromCloud(email: string): Promise<void> {
   const emailLower = String(email || '').trim().toLowerCase();
-  if (!isValidEmailAddress(emailLower) || emailLower === OWNER_ADMIN_EMAIL) return;
+  if (!isValidEmailAddress(emailLower) || isBootstrapMasterEmail(emailLower)) return;
   await deleteSingleDoc(`platform_masters/${emailLower}`);
 }
 
