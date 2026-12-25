@@ -25,7 +25,7 @@ O workflow `.github/workflows/deploy.yml` executa os testes, gera o build (`dist
 
 > **Atenção:**
 > - Se o nome do repositório GitHub for diferente de `barber`, ajuste a opção `base` em `vite.config.ts` para `'/nome-do-repositorio/'` antes de publicar.
-> - O **GitHub Pages** publica apenas arquivos estáticos (`dist/`), sem executar o servidor Node (`server.ts`). Para manter o frontend no GitHub Pages e ativar o **Assistente Gemini**:
+> - O **GitHub Pages** publica apenas arquivos estáticos (`dist/`), sem executar o servidor Node (`server.ts`). Para manter o frontend no GitHub Pages e ativar o **Assistente FTR IA**:
 >   1. Publique o servidor Node (`server.ts`) em um provedor com backend (ex.: Render, Railway, Cloud Run ou VPS com Docker) com `GEMINI_API_KEY` e `ALLOWED_ORIGINS=https://ftrsolucoesemtecnologia.github.io`.
 >   2. No repositório GitHub, acesse **Settings → Secrets and variables → Actions → Variables** e crie `VITE_ASSISTANT_API_URL` com a URL HTTPS do backend (ex.: `https://sua-api.onrender.com`).
 >   3. Rode novamente o workflow **Deploy Vite to GitHub Pages** (ou faça um push na `main`).
@@ -34,4 +34,4 @@ O workflow `.github/workflows/deploy.yml` executa os testes, gera o build (`dist
 
 - Conferir os domínios autorizados em **Firebase Console → Authentication → Settings → Authorized domains**.
 - Manter as regras do Firestore (`firestore.rules`) revisadas e sincronizadas com `firebase-blueprint.json`.
-- Para deploy via Docker + Nginx HTTPS, definir `POSTGRES_PASSWORD`, `APP_URL`, `GEMINI_API_KEY` (necessária para o Assistente Gemini) e adicionar os certificados TLS em `deploy/certs/`.
+- Para deploy via Docker + Nginx HTTPS, definir `POSTGRES_PASSWORD`, `APP_URL`, `GEMINI_API_KEY` (necessária para o Assistente FTR IA) e adicionar os certificados TLS em `deploy/certs/`.

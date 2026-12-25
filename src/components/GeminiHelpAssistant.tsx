@@ -211,12 +211,12 @@ export function GeminiHelpAssistant({ activeTab, shopName }: GeminiHelpAssistant
       if (!response.ok || !data?.ok || !data.reply) {
         if (response.status === 404 || response.status === 405) {
           setErrorMsg(
-            'O servidor do Assistente Gemini não está ativo nesta hospedagem. Hospedagens estáticas (como GitHub Pages) não executam a rota da IA — publique com servidor Node/Docker e a variável GEMINI_API_KEY configurada.'
+            'O servidor do Assistente FTR IA não está ativo nesta hospedagem. Hospedagens estáticas (como GitHub Pages) não executam a rota da IA — publique com servidor Node/Docker e a variável GEMINI_API_KEY configurada.'
           );
           return;
         }
         setErrorMsg(
-          data?.error || 'Não foi possível obter resposta do Gemini agora. Tente novamente.'
+          data?.error || 'Não foi possível obter resposta do Assistente FTR IA agora. Tente novamente.'
         );
         return;
       }
@@ -252,7 +252,7 @@ export function GeminiHelpAssistant({ activeTab, shopName }: GeminiHelpAssistant
         <div
           id="gemini-help-assistant-panel"
           role="dialog"
-          aria-label="Assistente Gemini para dúvidas"
+          aria-label="Assistente FTR IA para dúvidas"
           className="pointer-events-auto card-surface rounded-3xl w-[calc(100vw-2rem)] sm:w-[390px] h-[min(540px,calc(100vh-6.5rem))] shadow-2xl border brand-border bg-white/95 dark:bg-[#13151A]/95 backdrop-blur-xl flex flex-col overflow-hidden fade-in"
         >
           {/* Cabeçalho */}
@@ -263,7 +263,7 @@ export function GeminiHelpAssistant({ activeTab, shopName }: GeminiHelpAssistant
               </div>
               <div className="min-w-0">
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white leading-tight truncate">
-                  Assistente Gemini
+                  Assistente FTR IA
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-gray-400 truncate">
                   Dúvidas sobre: <span className="brand-text font-semibold">{tabLabel}</span>
@@ -409,7 +409,7 @@ export function GeminiHelpAssistant({ activeTab, shopName }: GeminiHelpAssistant
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        aria-label={open ? 'Fechar Assistente Gemini' : 'Abrir Assistente Gemini para dúvidas'}
+        aria-label={open ? 'Fechar Assistente FTR IA' : 'Abrir Assistente FTR IA para dúvidas'}
         className="pointer-events-auto h-12 px-4 sm:px-5 rounded-full gold-gradient font-bold text-xs sm:text-sm shadow-xl hover:brightness-110 active:scale-95 transition flex items-center gap-2 cursor-pointer"
       >
         <i className={`fa-solid ${open ? 'fa-xmark' : 'fa-wand-magic-sparkles'}`} />

@@ -90,7 +90,7 @@ function getGeminiClient(): GoogleGenAI | null {
 
 function buildAssistantSystemInstruction(activeTabLabel: string, shopName: string): string {
   return [
-    'Você é o Assistente Gemini integrado ao sistema BarberApp (gestão e agendamento online para barbearias).',
+    'Você é o Assistente FTR IA integrado ao sistema BarberApp (gestão e agendamento online para barbearias).',
     'Responda sempre em português brasileiro, de forma clara, acolhedora, objetiva e prática (passos curtos com marcadores quando útil).',
     'Nunca peça senhas, tokens ou chaves de API ao usuário. Nunca invente telas ou recursos que não existem no sistema.',
     `Contexto atual: usuário está no painel administrativo${shopName ? ` da barbearia "${shopName}"` : ''}, na aba "${activeTabLabel}".`,
@@ -157,20 +157,20 @@ function mapGeminiError(error: unknown): { status: number; message: string } {
     return {
       status: 429,
       message:
-        'O Assistente Gemini atingiu o limite temporário de uso (cota). Aguarde alguns instantes e tente novamente.',
+        'O Assistente FTR IA atingiu o limite temporário de uso (cota). Aguarde alguns instantes e tente novamente.',
     };
   }
   if (statusNum === 404 || /NOT_FOUND/i.test(combinedText)) {
     return {
       status: 502,
       message:
-        'O modelo configurado no Assistente Gemini não está disponível no momento. Tente novamente em instantes.',
+        'O modelo configurado no Assistente FTR IA não está disponível no momento. Tente novamente em instantes.',
     };
   }
   return {
     status: 502,
     message:
-      'Não foi possível obter resposta do Gemini agora. Tente novamente em alguns segundos.',
+      'Não foi possível obter resposta do Assistente FTR IA agora. Tente novamente em alguns segundos.',
   };
 }
 
@@ -239,7 +239,7 @@ async function createApp() {
       res.status(503).json({
         ok: false,
         error:
-          'O Assistente Gemini ainda não está disponível neste ambiente. Verifique se a chave GEMINI_API_KEY está configurada em Settings > Secrets.',
+          'O Assistente FTR IA ainda não está disponível neste ambiente. Verifique se a chave GEMINI_API_KEY está configurada no servidor.',
       });
       return;
     }
@@ -311,7 +311,7 @@ async function createApp() {
       if (!reply) {
         res.status(502).json({
           ok: false,
-          error: 'O Gemini não retornou texto para esta pergunta. Tente reformulá-la.',
+          error: 'O Assistente FTR IA não retornou texto para esta pergunta. Tente reformulá-la.',
         });
         return;
       }
