@@ -17,7 +17,7 @@ const TAB_LABELS: Record<AdminTab, string> = {
   'meu-dia': 'Meu Dia',
   agenda: 'Agenda',
   servicos: 'Serviços',
-  equipe: 'Equipe',
+  equipe: 'Barbeiro',
   ausencias: 'Ausências',
   clientes: 'Clientes',
   financeiro: 'Financeiro',

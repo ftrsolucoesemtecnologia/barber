@@ -80,7 +80,7 @@ export const BARBERAPP_FIELD_TOUR_STEPS: TourFieldStep[] = [
     navSelector: '[data-tab="equipe"]',
     actionSelector: '#btn-tour-new-barber',
     actionLabel: 'Botão + Novo Barbeiro',
-    title: '5. Equipe & Jornadas',
+    title: '5. Barbeiro',
     subtitle: 'Cadastro simples de barbeiros e expediente',
     description:
       'Adicione cada profissional com Nome, Especialidade, Comissão, Celular e E-mail, e ajuste os dias e horários individuais clicando em Jornada.',

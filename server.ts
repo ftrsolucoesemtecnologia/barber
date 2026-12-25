@@ -48,7 +48,7 @@ const ALLOWED_TABS: Record<string, string> = {
   'meu-dia': 'Meu Dia Operacional',
   agenda: 'Agenda de Horários',
   servicos: 'Catálogo de Serviços',
-  equipe: 'Equipe & Jornadas',
+  equipe: 'Barbeiro',
   ausencias: 'Ausências, Folgas e Férias',
   clientes: 'Base de Clientes',
   financeiro: 'Financeiro, Comissões & Relatórios',
