@@ -134,10 +134,18 @@ function SafeMarkdownMessage({ text }: { text: string }) {
 
 function getAssistantEndpoint(): string {
   const configured = String(import.meta.env.VITE_ASSISTANT_API_URL || '').trim();
-  if (configured && /^https?:\/\/[^/\s]+/i.test(configured)) {
-    const clean = configured.replace(/\/+$/, '');
-    if (clean.endsWith('/api/assistant/chat')) return clean;
-    return `${clean}/api/assistant/chat`;
+  if (configured) {
+    const firstCandidate = configured.split(/[\s\])]+/)[0];
+    try {
+      const parsed = new URL(firstCandidate);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        const clean = `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '');
+        if (clean.endsWith('/api/assistant/chat')) return clean;
+        return `${clean}/api/assistant/chat`;
+      }
+    } catch {
+      // fall through to same-origin default
+    }
   }
   const base = import.meta.env.BASE_URL || '/';
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
