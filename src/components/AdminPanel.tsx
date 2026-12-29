@@ -300,6 +300,12 @@ export function AdminPanel({
   const [fieldTourOpen, setFieldTourOpen] = useState<boolean>(false);
   const [fieldTourStep, setFieldTourStep] = useState<number>(0);
   const [extractingPalette, setExtractingPalette] = useState<boolean>(false);
+  const [cepLoading, setCepLoading] = useState<boolean>(false);
+  const [cepFeedback, setCepFeedback] = useState<{ type: 'ok' | 'error'; message: string } | null>(
+    null
+  );
+  const lastFetchedCepRef = useRef<string>('');
+  const cepRequestSeqRef = useRef<number>(0);
 
   // Empresas & Acessos form/filter state
   const [newCompanyName, setNewCompanyName] = useState('');
@@ -1023,69 +1029,20 @@ export function AdminPanel({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {isUnconfirmed && (
-            <button
-              type="button"
-              onClick={() => onUpdateApptStatus(a.id, 'Confirmado')}
-              title="Confirmar horário do cliente"
-              className="px-2.5 py-1.5 rounded-lg gold-gradient hover:brightness-110 text-xs font-bold transition cursor-pointer"
-            >
-              <i className="fa-solid fa-check-double mr-1" /> Confirmar
-            </button>
-          )}
-          {(a.status === 'Aguardando' || a.status === 'Confirmado') && (
-            <button
-              type="button"
-              onClick={() => onUpdateApptStatus(a.id, 'Cliente Chegou')}
-              title="Registrar chegada do cliente"
-              className="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white dark:bg-indigo-500/20 dark:hover:bg-indigo-500 dark:text-indigo-300 dark:hover:text-white text-xs font-semibold transition cursor-pointer"
-            >
-              <i className="fa-solid fa-person-walking mr-1" /> Chegou
-            </button>
-          )}
-          {(a.status === 'Confirmado' || a.status === 'Cliente Chegou') && (
-            <button
-              type="button"
-              onClick={() => onUpdateApptStatus(a.id, 'Em Atendimento')}
-              title="Iniciar atendimento"
-              className="px-2.5 py-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white dark:bg-purple-500/20 dark:hover:bg-purple-500 dark:text-purple-300 dark:hover:text-white text-xs font-semibold transition cursor-pointer"
-            >
-              <i className="fa-solid fa-play mr-1" /> Iniciar
-            </button>
-          )}
           {!isFinishedOrCancelled && (
             <>
               <button
                 type="button"
                 onClick={() => setCompletingAppointment(a)}
-                title="Finalizar e receber pagamento"
+                title="Finalizar venda e receber pagamento"
                 className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white dark:bg-emerald-500/15 dark:hover:bg-emerald-500 dark:text-emerald-400 dark:hover:text-black text-xs font-semibold transition cursor-pointer"
               >
-                <i className="fa-solid fa-check" /> Concluir
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingAppointment(a);
-                  setShowNewBookingModal(true);
-                }}
-                title="Editar agendamento"
-                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/15 dark:text-white text-xs font-semibold transition cursor-pointer"
-              >
-                <i className="fa-solid fa-pen" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onUpdateApptStatus(a.id, 'Faltou')}
-                title="Registrar falta"
-                className="px-2.5 py-1.5 rounded-lg bg-orange-50 text-orange-700 hover:bg-orange-600 hover:text-white dark:bg-orange-500/15 dark:hover:bg-orange-500 dark:text-orange-300 dark:hover:text-black text-xs font-semibold transition cursor-pointer"
-              >
-                Faltou
+                <i className="fa-solid fa-check mr-1" /> Concluir
               </button>
               <button
                 type="button"
                 onClick={() => onUpdateApptStatus(a.id, 'Cancelado')}
-                title="Cancelar"
+                title="Cancelar ou marcar que não compareceu"
                 className="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-600 hover:text-white dark:bg-red-500/15 dark:hover:bg-red-500 dark:text-red-400 dark:hover:text-white text-xs font-semibold transition cursor-pointer"
               >
                 <i className="fa-solid fa-xmark" />
@@ -1271,6 +1228,68 @@ export function AdminPanel({
       brandPalette: normalizedPalette,
     });
     onPreviewAppearance?.(null);
+  };
+
+  const formatCepMask = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, 8);
+    if (digits.length > 5) return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+    return digits;
+  };
+
+  const lookupAddressByCep = async (rawCep: string, force = false) => {
+    const digits = rawCep.replace(/\D/g, '');
+    if (digits.length !== 8) {
+      if (force) {
+        setCepFeedback({ type: 'error', message: 'Digite os 8 dígitos do CEP.' });
+      }
+      return;
+    }
+    if (!force && lastFetchedCepRef.current === digits) return;
+
+    const seq = ++cepRequestSeqRef.current;
+    setCepLoading(true);
+    setCepFeedback(null);
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+      if (!response.ok) {
+        throw new Error(`ViaCEP HTTP ${response.status}`);
+      }
+      const data = (await response.json()) as {
+        erro?: boolean;
+        logradouro?: string;
+        bairro?: string;
+        localidade?: string;
+        uf?: string;
+      };
+      if (seq !== cepRequestSeqRef.current) return;
+      if (data.erro) {
+        lastFetchedCepRef.current = '';
+        setCepFeedback({ type: 'error', message: 'CEP não encontrado.' });
+        return;
+      }
+
+      lastFetchedCepRef.current = digits;
+      setSettingsForm((prev) => ({
+        ...prev,
+        cep: formatCepMask(digits),
+        street: data.logradouro?.trim() || prev.street,
+        neighborhood: data.bairro?.trim() || prev.neighborhood,
+        city: data.localidade?.trim() || prev.city,
+        state: data.uf?.trim().toUpperCase() || prev.state,
+      }));
+      setCepFeedback({ type: 'ok', message: 'Endereço preenchido pelo CEP.' });
+    } catch {
+      if (seq !== cepRequestSeqRef.current) return;
+      lastFetchedCepRef.current = '';
+      setCepFeedback({
+        type: 'error',
+        message: 'Não foi possível consultar o CEP agora. Preencha manualmente.',
+      });
+    } finally {
+      if (seq === cepRequestSeqRef.current) {
+        setCepLoading(false);
+      }
+    }
   };
 
   const goToCreateBankAccount = () => {
@@ -2185,76 +2204,20 @@ export function AdminPanel({
                                       </div>
 
                                       {/* Ações rápidas operacionais */}
-                                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200 dark:border-white/10">
-                                        {isUnconfirmed && (
-                                          <button
-                                            type="button"
-                                            onClick={() => onUpdateApptStatus(a.id, 'Confirmado')}
-                                            className="flex-1 py-1.5 px-2.5 rounded-lg gold-gradient hover:brightness-110 text-xs font-bold transition cursor-pointer whitespace-nowrap"
-                                          >
-                                            <i className="fa-solid fa-check-double mr-1" /> Confirmar
-                                          </button>
-                                        )}
-
-                                        {(a.status === 'Aguardando' || a.status === 'Confirmado') && (
-                                          <button
-                                            type="button"
-                                            onClick={() => onUpdateApptStatus(a.id, 'Cliente Chegou')}
-                                            title="Confirmar chegada do cliente"
-                                            className="py-1.5 px-2.5 rounded-lg bg-violet-50 text-violet-700 hover:bg-violet-600 hover:text-white dark:bg-violet-500/20 dark:hover:bg-violet-500 dark:text-violet-300 dark:hover:text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap"
-                                          >
-                                            <i className="fa-solid fa-person-walking mr-1" /> Chegou
-                                          </button>
-                                        )}
-
-                                        {(a.status === 'Confirmado' || a.status === 'Cliente Chegou') && (
-                                          <button
-                                            type="button"
-                                            onClick={() => onUpdateApptStatus(a.id, 'Em Atendimento')}
-                                            title="Iniciar atendimento"
-                                            className="py-1.5 px-2.5 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white dark:bg-sky-500/20 dark:hover:bg-sky-500 dark:text-sky-300 dark:hover:text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap"
-                                          >
-                                            <i className="fa-solid fa-play mr-1" /> Iniciar
-                                          </button>
-                                        )}
-
+                                      <div className="flex items-center gap-1.5 pt-2 border-t border-slate-200 dark:border-white/10">
                                         <button
                                           type="button"
                                           onClick={() => setCompletingAppointment(a)}
-                                          title="Finalizar atendimento"
-                                          className={`${
-                                            isUnconfirmed ? 'py-1.5 px-2.5' : 'flex-1 py-1.5 px-2.5'
-                                          } rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white dark:bg-emerald-500/15 dark:hover:bg-emerald-500 dark:text-emerald-400 dark:hover:text-black text-xs font-semibold transition cursor-pointer whitespace-nowrap`}
+                                          title="Finalizar venda e receber pagamento"
+                                          className="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white dark:bg-emerald-500/15 dark:hover:bg-emerald-500 dark:text-emerald-400 dark:hover:text-black text-xs font-semibold transition cursor-pointer whitespace-nowrap"
                                         >
-                                          <i className="fa-solid fa-check" />
-                                          {!isUnconfirmed && ' Concluir'}
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setEditingAppointment(a);
-                                            setShowNewBookingModal(true);
-                                          }}
-                                          title="Editar agendamento"
-                                          className="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/20 dark:text-white text-xs font-semibold transition cursor-pointer"
-                                        >
-                                          <i className="fa-solid fa-pen" />
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          onClick={() => onUpdateApptStatus(a.id, 'Faltou')}
-                                          title="Registrar falta (no-show)"
-                                          className="py-1.5 px-2.5 rounded-lg bg-orange-50 text-orange-700 hover:bg-orange-600 hover:text-white dark:bg-orange-500/15 dark:hover:bg-orange-500 dark:text-orange-300 dark:hover:text-white text-xs font-semibold transition cursor-pointer"
-                                        >
-                                          <i className="fa-solid fa-user-slash" />
+                                          <i className="fa-solid fa-check mr-1" /> Concluir
                                         </button>
 
                                         <button
                                           type="button"
                                           onClick={() => onUpdateApptStatus(a.id, 'Cancelado')}
-                                          title="Cancelar horário"
+                                          title="Cancelar ou marcar que não compareceu"
                                           className="py-1.5 px-2.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-600 hover:text-white dark:bg-red-500/15 dark:hover:bg-red-500 dark:text-red-400 dark:hover:text-white text-xs font-semibold transition cursor-pointer"
                                         >
                                           <i className="fa-solid fa-xmark" />
@@ -5386,15 +5349,61 @@ export function AdminPanel({
                       <label className="block text-xs font-semibold text-slate-600 dark:text-gray-400 mb-1.5">
                         CEP
                       </label>
-                      <input
-                        type="text"
-                        id="set-cep"
-                        value={settingsForm.cep}
-                        onChange={(e) =>
-                          setSettingsForm((prev) => ({ ...prev, cep: e.target.value }))
-                        }
-                        className="w-full bg-white dark:bg-[#0B0C0E] border border-slate-200 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white brand-focus"
-                      />
+                      <div className="relative flex items-center">
+                        <input
+                          type="text"
+                          id="set-cep"
+                          inputMode="numeric"
+                          maxLength={9}
+                          placeholder="00000-000"
+                          value={settingsForm.cep}
+                          onChange={(e) => {
+                            const formatted = formatCepMask(e.target.value);
+                            setSettingsForm((prev) => ({ ...prev, cep: formatted }));
+                            const digits = formatted.replace(/\D/g, '');
+                            if (digits.length === 8) {
+                              void lookupAddressByCep(digits);
+                            } else {
+                              lastFetchedCepRef.current = '';
+                              setCepFeedback(null);
+                            }
+                          }}
+                          onBlur={() => {
+                            const digits = settingsForm.cep.replace(/\D/g, '');
+                            if (digits.length === 8) {
+                              void lookupAddressByCep(digits);
+                            }
+                          }}
+                          className="w-full bg-white dark:bg-[#0B0C0E] border border-slate-200 dark:border-white/15 rounded-xl pl-3.5 pr-9 py-2.5 text-sm text-slate-900 dark:text-white brand-focus tabular-nums"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void lookupAddressByCep(settingsForm.cep, true)}
+                          disabled={cepLoading}
+                          title="Buscar endereço pelo CEP"
+                          aria-label="Buscar endereço pelo CEP"
+                          className="absolute right-2.5 text-slate-400 hover:text-slate-700 dark:text-gray-400 dark:hover:text-white transition cursor-pointer disabled:opacity-60"
+                        >
+                          <i
+                            className={
+                              cepLoading
+                                ? 'fa-solid fa-spinner fa-spin text-xs'
+                                : 'fa-solid fa-magnifying-glass text-xs'
+                            }
+                          />
+                        </button>
+                      </div>
+                      {cepFeedback && (
+                        <p
+                          className={`mt-1 text-[11px] leading-tight ${
+                            cepFeedback.type === 'ok'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-red-600 dark:text-red-400'
+                          }`}
+                        >
+                          {cepFeedback.message}
+                        </p>
+                      )}
                     </div>
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-semibold text-slate-600 dark:text-gray-400 mb-1.5">
@@ -5597,50 +5606,6 @@ export function AdminPanel({
                       </div>
                     ))}
                   </div>
-                </div>
-
-                {/* Credenciais de Acesso */}
-                <div className="card-surface rounded-2xl p-6 space-y-4">
-                  <h3 className="font-bold text-lg text-slate-900 dark:text-white border-b border-slate-200 dark:border-white/10 pb-3 flex items-center gap-2">
-                    <i className="fa-solid fa-key brand-text" /> Acesso à Área do Barbeiro
-                    (Login e Senha)
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 dark:text-gray-400 mb-1.5">
-                        Usuário Administrativo
-                      </label>
-                      <input
-                        type="text"
-                        id="set-admin-user"
-                        required
-                        value={settingsForm.adminUser}
-                        onChange={(e) =>
-                          setSettingsForm((prev) => ({ ...prev, adminUser: e.target.value }))
-                        }
-                        className="w-full bg-white dark:bg-[#0B0C0E] border border-slate-200 dark:border-white/15 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white brand-focus"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 dark:text-gray-400 mb-1.5">
-                        Senha Administrativa
-                      </label>
-                      <input
-                        type="password"
-                        id="set-admin-pass"
-                        autoComplete="new-password"
-                        required
-                        value={settingsForm.adminPass}
-                        onChange={(e) =>
-                          setSettingsForm((prev) => ({ ...prev, adminPass: e.target.value }))
-                        }
-                        className="w-full bg-white dark:bg-[#0B0C0E] border border-slate-200 dark:border-white/15 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white brand-focus"
-                      />
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-gray-400">
-                    O acesso ao painel em produção é feito exclusivamente via conta Google verificada.
-                  </p>
                 </div>
 
                 {/* Sincronização na Nuvem */}

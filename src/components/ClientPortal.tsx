@@ -61,9 +61,17 @@ export function ClientPortal({
   onConfirmBooking,
   onCancelClientAppointment,
 }: ClientPortalProps) {
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  const nowDate = new Date(nowTick);
   const todayStr = getTodayStr();
+  const currentMinutesNow = nowDate.getHours() * 60 + nowDate.getMinutes();
   const initialSessionPhone = safeSession.get(CLIENT_PHONE_SESSION_KEY) || '';
   const initialSavedPhone = safeStorage.get(CLIENT_PHONE_SAVED_KEY) || '';
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowTick(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const [activePhone, setActivePhone] = useState<string>(initialSessionPhone);
   const [phoneModalOpen, setPhoneModalOpen] = useState<boolean>(!initialSessionPhone);
@@ -92,6 +100,7 @@ export function ClientPortal({
   );
   const [clientNotes, setClientNotes] = useState('');
   const [whatsappConsent, setWhatsappConsent] = useState(true);
+  const [bookingError, setBookingError] = useState<string>('');
   const [confirmedAppt, setConfirmedAppt] = useState<AppointmentItem | null>(null);
 
   const activePhoneDigits = useMemo(
@@ -238,6 +247,7 @@ export function ClientPortal({
   };
 
   const handleSelectTime = (time: string) => {
+    setBookingError('');
     setDraft((prev) => ({ ...prev, time }));
     if (activePhone && !clientPhone) {
       setClientPhone(activePhone);
@@ -249,6 +259,21 @@ export function ClientPortal({
     e.preventDefault();
     if (!draft.service || !draft.barber || !draft.date || !draft.time) return;
 
+    const liveNow = new Date();
+    const liveTodayStr = getTodayStr();
+    const liveMinutes = liveNow.getHours() * 60 + liveNow.getMinutes();
+    if (
+      draft.date < liveTodayStr ||
+      (draft.date === liveTodayStr && timeToMinutes(draft.time) <= liveMinutes)
+    ) {
+      setNowTick(liveNow.getTime());
+      setDraft((prev) => ({ ...prev, date: liveTodayStr, time: null }));
+      setBookingError('Este horário já passou. Escolha um horário futuro.');
+      setStep(3);
+      return;
+    }
+
+    setBookingError('');
     const finalPhone = clientPhone.trim() || activePhone;
     const digits = normalizePhoneDigits(finalPhone).slice(0, 15);
     if (isValidPhoneKey(digits)) {
@@ -336,6 +361,10 @@ export function ClientPortal({
       schedule.lunchEnd,
       30
     );
+    const isTodaySelected = dateVal === todayStr;
+    const futureSlots = isTodaySelected
+      ? rawSlots.filter((slotTime) => timeToMinutes(slotTime) > currentMinutesNow)
+      : rawSlots;
 
     const serviceDurationMap = new Map(state.services.map((srv) => [srv.id, srv.duration]));
     const selectedDuration = Math.max(5, Number(draft.service?.duration) || 30);
@@ -383,7 +412,7 @@ export function ClientPortal({
     );
 
     const slotStatuses = computeSlotStatuses({
-      slots: rawSlots,
+      slots: futureSlots,
       serviceDurationMin: selectedDuration,
       scheduleStart: schedule.start,
       scheduleEnd: schedule.end,
@@ -429,9 +458,13 @@ export function ClientPortal({
       ),
       absenceBanner,
       slotsNode:
-        slotStatuses.length === 0 ? (
+        rawSlots.length === 0 ? (
           <p className="col-span-full text-sm text-slate-500 dark:text-gray-400">
             Sem horários configurados.
+          </p>
+        ) : slotStatuses.length === 0 && isTodaySelected ? (
+          <p className="col-span-full text-sm text-slate-500 dark:text-gray-400 py-2">
+            Não há mais horários disponíveis para hoje. Escolha outro dia para agendar.
           </p>
         ) : !hasAvailableSlot && dayAbsences.length > 0 ? (
           <p className="col-span-full text-sm brand-text py-2">
@@ -962,6 +995,14 @@ export function ClientPortal({
 
                 <div id="client-slots-container" className="card-surface rounded-2xl p-5">
                   <h3 className="text-sm font-semibold text-slate-700 dark:text-gray-300 mb-4">Horários Disponíveis</h3>
+                  {bookingError && (
+                    <p
+                      role="alert"
+                      className="mb-4 text-xs text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl px-3.5 py-2.5"
+                    >
+                      {bookingError}
+                    </p>
+                  )}
                   {step3Data?.absenceBanner}
                   <div
                     id="client-slots-grid"

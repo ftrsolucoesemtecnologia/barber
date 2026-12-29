@@ -975,7 +975,8 @@ export function ExpenseModal({
   const numericAmount = parseFloat(amount) || 0;
   const parsedInstallments = Math.max(1, Math.min(60, parseInt(installments, 10) || 1));
   const showInstallmentsField = !editingExpense;
-  const perInstallmentPreview = parsedInstallments > 1 ? numericAmount / parsedInstallments : numericAmount;
+  const installmentAmount = Math.round(numericAmount * 100) / 100;
+  const totalInstallmentsPreview = installmentAmount * parsedInstallments;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1021,25 +1022,19 @@ export function ExpenseModal({
       return;
     }
 
-    // Multiple installments (contas a pagar mensais)
-    const totalCents = Math.round(numericAmount * 100);
-    const baseCents = Math.floor(totalCents / parsedInstallments);
-    const remainderCents = totalCents - baseCents * parsedInstallments;
+    // Multiple installments (contas a pagar mensais com o valor informado por parcela)
     const baseTimestamp = Date.now();
 
     const generatedExpenses: ExpenseItem[] = Array.from(
       { length: parsedInstallments },
-      (_, idx) => {
-        const installmentAmount = (baseCents + (idx === 0 ? remainderCents : 0)) / 100;
-        return {
-          id: `ex${baseTimestamp}_${idx + 1}`,
-          description: `${description.trim()} (${idx + 1}/${parsedInstallments})`,
-          category,
-          amount: installmentAmount,
-          dueDate: addMonthsToDateStr(dueDate, idx),
-          status: 'Pendente',
-        };
-      }
+      (_, idx) => ({
+        id: `ex${baseTimestamp}_${idx + 1}`,
+        description: `${description.trim()} (${idx + 1}/${parsedInstallments})`,
+        category,
+        amount: installmentAmount,
+        dueDate: addMonthsToDateStr(dueDate, idx),
+        status: 'Pendente',
+      })
     );
 
     onSave({
@@ -1106,7 +1101,7 @@ export function ExpenseModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-slate-600 dark:text-gray-400 mb-1">
-                {showInstallmentsField && parsedInstallments > 1 ? 'Valor Total (R$) *' : 'Valor (R$) *'}
+                {showInstallmentsField && parsedInstallments > 1 ? 'Valor da Parcela (R$) *' : 'Valor (R$) *'}
               </label>
               <input
                 type="number"
@@ -1149,9 +1144,10 @@ export function ExpenseModal({
                 className="w-full app-inset rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white brand-focus"
               />
               {parsedInstallments > 1 && numericAmount > 0 && (
-                <p className="text-[11px] brand-text mt-1">
+                <p className="text-[11px] brand-text mt-1 tabular-nums">
                   Serão geradas {parsedInstallments} parcelas mensais de{' '}
-                  <strong>{formatBRL(perInstallmentPreview)}</strong> cada.
+                  <strong>{formatBRL(installmentAmount)}</strong> cada (Total:{' '}
+                  <strong>{formatBRL(totalInstallmentsPreview)}</strong>).
                 </p>
               )}
             </div>
