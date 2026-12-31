@@ -95,8 +95,8 @@ export function LoginModal({ isOpen, onClose, onGoogleLogin }: LoginModalProps) 
 
             <div className="space-y-1">
               <h2 className="text-3xl sm:text-[34px] font-extrabold tracking-tight leading-tight drop-shadow-sm">
-                <span className="text-white">Barber</span>{' '}
-                <span className="text-emerald-400">Gestão</span>
+                <span className="text-white">FTR</span>{' '}
+                <span className="text-emerald-400">Barber</span>
               </h2>
               <p className="text-sm sm:text-[15px] text-slate-200 font-medium leading-snug drop-shadow-sm">
                 Controle Inteligente de Agenda e Barbearia
