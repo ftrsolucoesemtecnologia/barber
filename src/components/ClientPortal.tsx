@@ -521,7 +521,7 @@ export function ClientPortal({
   ).length;
 
   return (
-    <div id="client-portal" className="min-h-screen flex flex-col">
+    <div id="client-portal" className="min-h-screen flex flex-col overflow-x-hidden">
       {/* Header Cliente */}
       <header className="sticky top-0 z-30 bg-white/90 dark:bg-[#0B0C0E]/90 backdrop-blur-md border-b border-slate-200 dark:border-white/10">
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">

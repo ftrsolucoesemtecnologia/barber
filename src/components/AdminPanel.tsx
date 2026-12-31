@@ -295,6 +295,7 @@ export function AdminPanel({
   const [activeTab, setActiveTab] = useState<AdminTab>(
     staffRole === 'barbeiro' ? 'meu-dia' : 'dashboard'
   );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [financeSubTab, setFinanceSubTab] = useState<FinanceSubTab>('resumo');
   const [onboardingOpen, setOnboardingOpen] = useState<boolean>(Boolean(needsFirstLoginOnboarding));
   const [fieldTourOpen, setFieldTourOpen] = useState<boolean>(false);
@@ -1302,10 +1303,189 @@ export function AdminPanel({
     setBankAccountModalOpen(true);
   };
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
+  const handleSelectTab = (tab: AdminTab) => {
+    setActiveTab(tab);
+    setMobileMenuOpen(false);
+  };
+
+  const renderSidebarNavItems = (mobile = false) =>
+    visibleNavItems.map((item) => {
+      const isActive = activeTab === item.id;
+      return (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => handleSelectTab(item.id)}
+          data-tab={!mobile ? item.id : undefined}
+          className={`${mobile ? 'w-full py-3 px-3.5' : 'admin-nav-btn px-3.5 py-2.5'} flex items-center gap-3 rounded-xl text-sm font-medium text-left whitespace-nowrap transition cursor-pointer ${
+            isActive
+              ? 'brand-nav-active'
+              : 'text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
+          }`}
+        >
+          <i className={`fa-solid ${item.icon} w-4 text-center shrink-0`} />
+          <span className="truncate">{item.label}</span>
+          {item.id === 'ausencias' &&
+            state.absences.filter((abs) => abs.endDate >= todayStr).length > 0 && (
+              <span className="ml-auto text-xs brand-pill px-2 py-0.5 rounded-full font-semibold shrink-0">
+                {state.absences.filter((abs) => abs.endDate >= todayStr).length}
+              </span>
+            )}
+          {item.id === 'clientes' && (
+            <span
+              id={!mobile ? 'sidebar-clients-count' : undefined}
+              className="ml-auto text-xs bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-gray-200 px-2 py-0.5 rounded-full shrink-0"
+            >
+              {state.clients.length}
+            </span>
+          )}
+          {item.id === 'financeiro' && pendingExpenses.length > 0 && (
+            <span className="ml-auto text-xs bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400 px-2 py-0.5 rounded-full font-semibold shrink-0">
+              {pendingExpenses.length}
+            </span>
+          )}
+          {item.id === 'empresas' && isMaster && visibleCompanies.length > 0 && (
+            <span className="ml-auto text-xs bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 px-2 py-0.5 rounded-full font-semibold shrink-0">
+              {visibleCompanies.length}
+            </span>
+          )}
+        </button>
+      );
+    });
+
   return (
-    <div id="admin-panel" className="min-h-screen flex flex-col lg:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full lg:w-64 bg-white dark:bg-[#13151A] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-white/10 flex flex-col shrink-0">
+    <div id="admin-panel" className="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+      {/* Drawer Menu Mobile (Hamburguer) */}
+      <div
+        className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-200 ${
+          mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+        aria-hidden={!mobileMenuOpen}
+      >
+        <div
+          className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+        <aside
+          id="mobile-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu do sistema"
+          className={`relative z-10 h-full w-[82vw] max-w-[300px] bg-white dark:bg-[#13151A] border-r border-slate-200 dark:border-white/10 shadow-2xl flex flex-col transition-transform duration-200 ease-out ${
+            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <div className="p-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center font-bold overflow-hidden shrink-0">
+                {state.settings.logo ? (
+                  <img
+                    src={state.settings.logo}
+                    alt="Logo"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <i className="fa-solid fa-scissors" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
+                  {state.settings.name}
+                </h2>
+                <span className="text-[11px] brand-text font-medium truncate block">
+                  {staffRole === 'proprietario'
+                    ? 'Proprietário'
+                    : staffRole === 'recepcionista'
+                      ? 'Recepção'
+                      : 'Barbeiro'}
+                  {loggedUserName ? ` · ${loggedUserName}` : ''}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Fechar menu"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-white/10 transition cursor-pointer shrink-0"
+            >
+              <i className="fa-solid fa-xmark text-lg" />
+            </button>
+          </div>
+
+          <nav className="flex-1 overflow-y-auto p-3 flex flex-col gap-1">
+            {renderSidebarNavItems(true)}
+          </nav>
+
+          <div className="p-3.5 border-t border-slate-200 dark:border-white/10 flex flex-col gap-2 shrink-0">
+            {!isCloudConnected && onConnectGoogleCloud && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  void onConnectGoogleCloud();
+                }}
+                className="w-full py-2.5 px-3 rounded-xl brand-pill text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <i className="fa-brands fa-google" /> Sincronizar Nuvem
+              </button>
+            )}
+            {onToggleThemeMode && (
+              <button
+                type="button"
+                onClick={onToggleThemeMode}
+                className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-gray-200 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <i
+                  className={`fa-solid ${
+                    themeMode === 'dark' ? 'fa-sun text-amber-400' : 'fa-moon text-indigo-500'
+                  }`}
+                />
+                {themeMode === 'dark' ? 'Alternar para Modo Claro' : 'Alternar para Modo Escuro'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onSwitchToClientView();
+              }}
+              className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-gray-200 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <i className="fa-solid fa-eye brand-text" /> Ver Página de Agendamento
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onLogout();
+              }}
+              className="w-full py-2.5 px-3 rounded-xl bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <i className="fa-solid fa-right-from-bracket" /> Sair do Painel
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      {/* Sidebar Desktop */}
+      <aside className="hidden lg:flex w-64 bg-white dark:bg-[#13151A] border-r border-slate-200 dark:border-white/10 flex-col shrink-0">
         <div className="p-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <div
@@ -1342,52 +1522,11 @@ export function AdminPanel({
           </div>
         </div>
 
-        <nav className="p-3 flex lg:flex-col gap-1 overflow-x-auto">
-          {visibleNavItems.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                data-tab={item.id}
-                className={`admin-nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left whitespace-nowrap shrink-0 transition cursor-pointer ${
-                  isActive
-                    ? 'brand-nav-active'
-                    : 'text-slate-600 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
-                }`}
-              >
-                <i className={`fa-solid ${item.icon} w-4`} /> {item.label}
-                {item.id === 'ausencias' &&
-                  state.absences.filter((abs) => abs.endDate >= todayStr).length > 0 && (
-                    <span className="ml-auto text-xs brand-pill px-2 py-0.5 rounded-full font-semibold">
-                      {state.absences.filter((abs) => abs.endDate >= todayStr).length}
-                    </span>
-                  )}
-                {item.id === 'clientes' && (
-                  <span
-                    id="sidebar-clients-count"
-                    className="ml-auto text-xs bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-gray-200 px-2 py-0.5 rounded-full"
-                  >
-                    {state.clients.length}
-                  </span>
-                )}
-                {item.id === 'financeiro' && pendingExpenses.length > 0 && (
-                  <span className="ml-auto text-xs bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400 px-2 py-0.5 rounded-full font-semibold">
-                    {pendingExpenses.length}
-                  </span>
-                )}
-                {item.id === 'empresas' && isMaster && visibleCompanies.length > 0 && (
-                  <span className="ml-auto text-xs bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 px-2 py-0.5 rounded-full font-semibold">
-                    {visibleCompanies.length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <nav className="p-3 flex flex-col gap-1 overflow-y-auto">
+          {renderSidebarNavItems(false)}
         </nav>
 
-        <div className="mt-auto p-4 border-t border-slate-200 dark:border-white/10 hidden lg:flex flex-col gap-2">
+        <div className="mt-auto p-4 border-t border-slate-200 dark:border-white/10 flex flex-col gap-2">
           <button
             type="button"
             onClick={onSwitchToClientView}
@@ -1408,18 +1547,35 @@ export function AdminPanel({
       {/* Área Principal Admin */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar Admin */}
-        <header className="bg-white/85 dark:bg-[#13151A]/80 backdrop-blur-md border-b border-slate-200 dark:border-white/10 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <div>
-              <h1 id="admin-page-title" className="text-xl font-bold text-slate-900 dark:text-white">
+        <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#13151A]/95 backdrop-blur-md border-b border-slate-200 dark:border-white/10 px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <button
+              type="button"
+              id="btn-mobile-menu"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Abrir menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-drawer"
+              className="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+            >
+              <i className="fa-solid fa-bars text-base" />
+            </button>
+            <div className="min-w-0">
+              <h1
+                id="admin-page-title"
+                className="text-base sm:text-xl font-bold text-slate-900 dark:text-white truncate leading-tight"
+              >
                 {TAB_TITLES[activeTab]}
               </h1>
-              <p id="admin-current-date" className="text-xs text-slate-500 dark:text-gray-400 capitalize">
+              <p
+                id="admin-current-date"
+                className="text-[11px] sm:text-xs text-slate-500 dark:text-gray-400 capitalize truncate"
+              >
                 {currentDateFormatted}
               </p>
             </div>
             {isMaster && activeTenantId !== INDIVIDUAL_TENANT_ID && activeCompanyObj && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 dark:bg-indigo-500/15 dark:border-indigo-500/30 text-xs dark:text-indigo-200">
+              <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 dark:bg-indigo-500/15 dark:border-indigo-500/30 text-xs dark:text-indigo-200 shrink-0">
                 <i className="fa-solid fa-building text-indigo-600 dark:text-indigo-400" />
                 <span>
                   Banco ativo: <strong>{activeCompanyObj.name}</strong>
@@ -1436,15 +1592,15 @@ export function AdminPanel({
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {!isCloudConnected && onConnectGoogleCloud && (
               <button
                 type="button"
                 onClick={() => void onConnectGoogleCloud()}
-                className="px-3.5 py-2 rounded-xl brand-pill hover:opacity-90 text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer"
+                className="hidden lg:flex px-3.5 py-2 rounded-xl brand-pill hover:opacity-90 text-xs sm:text-sm font-semibold items-center gap-2 transition cursor-pointer"
               >
                 <i className="fa-brands fa-google" />
-                <span className="hidden sm:inline">Sincronizar Nuvem</span>
+                <span>Sincronizar Nuvem</span>
               </button>
             )}
             <button
@@ -1458,17 +1614,19 @@ export function AdminPanel({
                 setNewBookingDefaultDate(agendaDateFilter || todayStr);
                 setShowNewBookingModal(true);
               }}
-              className="px-4 py-2 rounded-xl gold-gradient font-bold text-xs sm:text-sm flex items-center gap-2 shadow-md hover:brightness-110 transition cursor-pointer whitespace-nowrap shrink-0"
+              className="px-3 sm:px-4 py-2 rounded-xl gold-gradient font-bold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 shadow-md hover:brightness-110 transition cursor-pointer whitespace-nowrap shrink-0"
             >
-              <i className="fa-solid fa-plus" /> Novo Encaixe
+              <i className="fa-solid fa-plus" />
+              <span className="hidden sm:inline">Novo Encaixe</span>
+              <span className="sm:hidden">Encaixe</span>
             </button>
             <button
               type="button"
               onClick={onSwitchToClientView}
-              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/15 dark:border-transparent dark:text-white text-xs sm:text-sm font-medium flex items-center gap-2 cursor-pointer"
+              className="hidden lg:flex px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/15 dark:border-transparent dark:text-white text-xs sm:text-sm font-medium items-center gap-2 cursor-pointer"
             >
-              <i className="fa-solid fa-calendar-check brand-text" />{' '}
-              <span className="hidden sm:inline">Visão Cliente</span>
+              <i className="fa-solid fa-calendar-check brand-text" />
+              <span>Visão Cliente</span>
             </button>
             {onToggleThemeMode && (
               <button
@@ -1487,16 +1645,35 @@ export function AdminPanel({
             <button
               type="button"
               onClick={onLogout}
-              className="px-3.5 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-200 dark:border-transparent dark:bg-red-500/15 dark:hover:bg-red-500 dark:text-red-400 dark:hover:text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer"
+              className="hidden lg:flex px-3.5 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-200 dark:border-transparent dark:bg-red-500/15 dark:hover:bg-red-500 dark:text-red-400 dark:hover:text-white text-xs sm:text-sm font-semibold items-center gap-1.5 transition cursor-pointer"
             >
-              <i className="fa-solid fa-right-from-bracket" />{' '}
-              <span className="hidden sm:inline">Sair</span>
+              <i className="fa-solid fa-right-from-bracket" />
+              <span>Sair</span>
             </button>
           </div>
         </header>
 
         {/* Conteúdo das Abas */}
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+        <main className="flex-1 p-3 sm:p-6 pb-24 lg:pb-6 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6">
+          {isMaster && activeTenantId !== INDIVIDUAL_TENANT_ID && activeCompanyObj && (
+            <div className="xl:hidden flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 dark:bg-indigo-500/15 dark:border-indigo-500/30 text-xs dark:text-indigo-200">
+              <span className="flex items-center gap-2 min-w-0">
+                <i className="fa-solid fa-building text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <span className="truncate">
+                  Banco ativo: <strong>{activeCompanyObj.name}</strong>
+                </span>
+              </span>
+              {onSwitchTenant && (
+                <button
+                  type="button"
+                  onClick={() => onSwitchTenant(INDIVIDUAL_TENANT_ID)}
+                  className="text-[11px] font-semibold brand-text hover:underline cursor-pointer shrink-0"
+                >
+                  Voltar ao Master
+                </button>
+              )}
+            </div>
+          )}
           {/* ABA: DASHBOARD */}
           {activeTab === 'dashboard' && (
             <div id="tab-dashboard" className="admin-tab space-y-6 fade-in">
@@ -1839,9 +2016,9 @@ export function AdminPanel({
           {/* ABA: AGENDA */}
           {activeTab === 'agenda' && (
             <div id="tab-agenda" className="admin-tab space-y-5 fade-in">
-              <div className="card-surface rounded-2xl p-4 flex flex-wrap items-end justify-between gap-4">
-                <div className="flex flex-wrap items-end gap-3">
-                  <div>
+              <div className="card-surface rounded-2xl p-4 flex flex-col lg:flex-row lg:flex-wrap lg:items-end justify-between gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-end gap-3 w-full lg:w-auto">
+                  <div className="w-full sm:w-auto">
                     <label
                       htmlFor="agenda-filter-date"
                       className="block text-[11px] text-slate-500 dark:text-gray-400 mb-1"
@@ -1853,10 +2030,10 @@ export function AdminPanel({
                       id="agenda-filter-date"
                       value={agendaDateFilter}
                       onChange={(e) => setAgendaDateFilter(e.target.value)}
-                      className="app-inset rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white brand-focus"
+                      className="w-full sm:w-auto app-inset rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white brand-focus"
                     />
                   </div>
-                  <div>
+                  <div className="w-full sm:w-auto">
                     <label
                       htmlFor="agenda-filter-barber"
                       className="block text-[11px] text-slate-500 dark:text-gray-400 mb-1"
@@ -1867,7 +2044,7 @@ export function AdminPanel({
                       id="agenda-filter-barber"
                       value={agendaBarberFilter}
                       onChange={(e) => setAgendaBarberFilter(e.target.value)}
-                      className="app-inset rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white brand-focus"
+                      className="w-full sm:w-auto app-inset rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white brand-focus"
                     >
                       <option value="all">Todos os Profissionais</option>
                       {state.barbers.map((b) => (
@@ -1877,7 +2054,7 @@ export function AdminPanel({
                       ))}
                     </select>
                   </div>
-                  <div>
+                  <div className="w-full sm:w-auto">
                     <label
                       htmlFor="agenda-filter-status"
                       className="block text-[11px] text-slate-500 dark:text-gray-400 mb-1"
@@ -1888,7 +2065,7 @@ export function AdminPanel({
                       id="agenda-filter-status"
                       value={agendaStatusFilter}
                       onChange={(e) => setAgendaStatusFilter(e.target.value)}
-                      className="app-inset rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white brand-focus"
+                      className="w-full sm:w-auto app-inset rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white brand-focus"
                     >
                       <option value="all">Todos</option>
                       <option value="Aguardando">Não Confirmado (Aguardando)</option>
@@ -2049,7 +2226,9 @@ export function AdminPanel({
                         ].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
 
                         const colWidthClass =
-                          visibleBarbers.length > 3 ? 'min-w-[300px] w-[320px] shrink-0' : 'w-full';
+                          visibleBarbers.length > 3
+                            ? 'min-w-[270px] w-[84vw] sm:w-[320px] shrink-0'
+                            : 'w-full';
 
                         return (
                           <div
@@ -3118,8 +3297,8 @@ export function AdminPanel({
               </div>
 
               {/* Submenu Financeiro */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-3">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-3">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setFinanceSubTab('resumo')}
@@ -3206,7 +3385,7 @@ export function AdminPanel({
                       setEditingFinancialEntry(null);
                       setFinancialEntryModalOpen(true);
                     }}
-                    className="px-4 py-2 rounded-xl gold-gradient font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl gold-gradient font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <i className="fa-solid fa-plus" /> Novo Lançamento
                   </button>
@@ -3219,7 +3398,7 @@ export function AdminPanel({
                       setEditingExpense(null);
                       setExpenseModalOpen(true);
                     }}
-                    className="px-4 py-2 rounded-xl gold-gradient font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl gold-gradient font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <i className="fa-solid fa-plus" /> Nova Conta a Pagar
                   </button>
@@ -3232,7 +3411,7 @@ export function AdminPanel({
                       setEditingBankAccount(null);
                       setBankAccountModalOpen(true);
                     }}
-                    className="px-4 py-2 rounded-xl gold-gradient font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl gold-gradient font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <i className="fa-solid fa-plus" /> Nova Conta Bancária
                   </button>
@@ -5533,7 +5712,7 @@ export function AdminPanel({
                           />
                           <span>{h.day}</span>
                         </label>
-                        <div className="flex flex-wrap items-center gap-3 text-xs">
+                        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 text-xs w-full sm:w-auto">
                           <label className="flex flex-col gap-1 text-slate-500 dark:text-gray-400">
                             <span className="text-[11px]">Abertura</span>
                             <input
